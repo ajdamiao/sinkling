@@ -1,0 +1,375 @@
+<div align="center">
+
+<img src="docs/images/banner-pt.png" alt="Sinkling: um Pi-hole de bolso para o M5StickC Plus" width="100%">
+
+<br>
+
+**Bloqueie anúncios, rastreadores e golpes em todos os aparelhos da sua rede, com um dispositivo do tamanho de um isqueiro.**
+
+[![Hardware](https://img.shields.io/badge/hardware-M5StickC%20Plus-3DDC84?style=flat-square)](https://docs.m5stack.com/en/core/m5stickc_plus)
+[![Framework](https://img.shields.io/badge/PlatformIO-Arduino%20%2F%20ESP32-F5A524?style=flat-square)](https://platformio.org)
+[![Domínios bloqueados](https://img.shields.io/badge/dom%C3%ADnios%20bloqueados-540%20mil%2B-3DDC84?style=flat-square)](#como-cabem-540-mil-domínios-em-4-mb)
+[![Licença](https://img.shields.io/badge/licen%C3%A7a-Apache%202.0-8B9099?style=flat-square)](LICENSE)
+
+[English](README.md) · **Português** · [中文](README.zh-CN.md)
+
+</div>
+
+---
+
+*Sinkling é uma criaturinha que mora no seu "DNS sinkhole" (o buraco para onde vão os domínios bloqueados) e come anúncios.*
+
+O Sinkling transforma um **M5StickC Plus** num bloqueador de anúncios por DNS para a rede toda, como o [Pi-hole](https://pi-hole.net), só que com tela, bateria e um bichinho em pixel art que come os anúncios que bloqueia. Aponte o roteador para ele e todo celular, TV, videogame e computador da casa para de carregar anúncios e rastreadores, sem instalar nada neles.
+
+<div align="center">
+<img src="docs/images/device-home-pt.png" alt="Tela inicial do Sinkling" width="560">
+</div>
+
+## Sumário
+
+- [Recursos](#recursos)
+- [Conheça seu mascote](#conheça-seu-mascote)
+- [Painel web](#painel-web)
+- [Como funciona](#como-funciona)
+- [Início rápido](#início-rápido)
+- [Guia completo de instalação](#guia-completo-de-instalação)
+- [Uso no dia a dia](#uso-no-dia-a-dia)
+- [Problemas comuns](#problemas-comuns)
+- [Por dentro](#por-dentro)
+- [Créditos e licença](#créditos-e-licença)
+
+## Recursos
+
+| | |
+|---|---|
+| **Mais de 540 mil domínios bloqueados** | Vindos de 33 listas conhecidas (StevenBlack, HaGeZi, AdGuard, firebog, Phishing Army…), as mesmas usadas no Pi-hole. |
+| **Proteção para a casa toda** | Age no DNS, então vale para todo aparelho no Wi-Fi, sem app nem extensão. |
+| **Um bichinho que come anúncios** | Cada instalação choca um mascote único, com nome próprio, 12 estilos, 8 humores e 6 níveis. |
+| **Painel web ao vivo** | Gráfico de 24h, mais bloqueados, registro de consultas com nome dos aparelhos, liberados e ajustes. |
+| **English, Português, 中文** | Escolha o idioma no painel. Ele vale para o painel e para a tela do M5. |
+| **Configuração guiada** | Portal de configuração com QR codes. Sem editar código nem arquivos. |
+| **Botões físicos** | Pause o bloqueio com um toque, apague a tela, desligue. |
+| **Pequeno e silencioso** | Roda numa placa ESP32 barata, com ~300 KB de RAM e sem ventoinha. |
+
+## Conheça seu mascote
+
+Na primeira vez que o Sinkling liga, um ovo aparece na tela, balança, racha e choca o seu mascote, que ganha um nome sorteado entre quase 500 nomes curtos, escolhidos para soar bem em qualquer idioma.
+
+<div align="center">
+<img src="docs/images/birth-pt.gif" alt="O mascote nascendo no primeiro boot" width="420">
+&nbsp;&nbsp;
+<img src="docs/images/boot-pt.gif" alt="Animação de inicialização" width="420">
+<br>
+<sub>À esquerda: o primeiro boot, quando o ovo choca. À direita: todos os boots depois disso.</sub>
+</div>
+
+### Humores
+
+O mascote reage ao que acontece na sua rede em tempo real.
+
+<div align="center">
+<img src="docs/images/moods-pt.png" alt="Os oito humores" width="100%">
+</div>
+
+| Humor | Quando |
+|---|---|
+| **Feliz** | Tudo normal |
+| **Comendo** | Acabou de bloquear um domínio (e mostra qual) |
+| **Rajada** | 15 ou mais bloqueios em um minuto |
+| **Subiu de nível** | Acabou de chegar a um nível novo |
+| **Entediado** | Nenhuma consulta DNS há 15 minutos |
+| **Dormindo** | Madrugada com a rede quieta |
+| **De folga** | Bloqueio pausado |
+| **Perdido** | Sem Wi-Fi |
+
+### Níveis
+
+| Nível | Nome | Anúncios comidos |
+|---|---|---|
+| 1 | Filhote | 0 |
+| 2 | Comilão | 100 |
+| 3 | Caçador | 1.000 |
+| 4 | Guardião | 10.000 |
+| 5 | Lenda | 100.000 |
+| 6 | Buraco negro | 1.000.000 |
+
+### Estilos
+
+Escolha entre 12 corpos no painel. A mudança aparece no M5 na hora.
+
+<div align="center">
+<img src="docs/images/styles.png" alt="Os doze estilos de mascote" width="100%">
+<br>
+<sub>Escudo · Bolha · Robô · Gato · Urso · Coelho · Sapo · Polvo · Alien · Nuvem · Gota · TV retrô</sub>
+</div>
+
+## Painel web
+
+Abra `http://sinkling.local` (ou o IP do M5) em qualquer aparelho da rede.
+
+<div align="center">
+<img src="docs/images/dashboard-pt.png" alt="Painel web do Sinkling" width="100%">
+</div>
+
+- **Painel.** Consultas e bloqueios das últimas 24h, gráfico por hora, mais bloqueados, consultas recentes, dados do aparelho e o seu mascote.
+- **Registro.** As últimas 40 consultas, com filtro para ver só as bloqueadas.
+- **Nome dos aparelhos.** Descoberto sozinho por mDNS (Apple, Linux) e NetBIOS (Windows). Para celulares e TVs que escondem o nome, clique em **dar nome**.
+- **Listas.** As URLs das listas de bloqueio.
+- **Liberados.** Libera um site que parou de funcionar, e os subdomínios dele também.
+- **Ajustes.** Nome e estilo do mascote, **Chocar de novo** (nome novo), **Apagar mascote** (nome, estilo e nível voltam do zero), idioma, DNS upstream, reiniciar e zerar.
+
+<div align="center">
+<img src="docs/images/settings-pt.png" alt="Ajustes: nome, estilo do mascote e idioma" width="100%">
+</div>
+
+<details>
+<summary><b>Portal de configuração (celular)</b></summary>
+<br>
+<div align="center"><img src="docs/images/portal-pt.png" alt="Portal de configuração do Wi-Fi" width="320"></div>
+</details>
+
+## Como funciona
+
+Antes de carregar qualquer coisa, o celular pergunta a um **servidor DNS** o endereço de um nome como `ads.exemplo.com`. Quando o M5 é o DNS da casa:
+
+```
+Celular ──"onde fica ads.doubleclick.net?"──▶ Sinkling ──▶ está na lista? ──▶ responde 0.0.0.0 (bloqueado)
+Celular ──"onde fica wikipedia.org?"────────▶ Sinkling ──▶ não está ──────▶ pergunta ao 1.1.1.1 e repassa
+```
+
+O anúncio nunca carrega, porque o aparelho recebe um endereço que não leva a lugar nenhum.
+
+## Início rápido
+
+```bash
+git clone https://github.com/ajdamiao/sinkling.git && cd sinkling
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/pio run -t upload        # grava o firmware
+./atualizar_listas.sh              # baixa, monta e grava as listas (~1 min)
+```
+
+Depois, no celular, entre na rede Wi-Fi **`Sinkling`**, escolha a rede da sua casa e coloque o IP que aparece no M5 como **servidor DNS** no roteador. Pronto.
+
+## Guia completo de instalação
+
+### O que você precisa
+
+| Item | Observação |
+|---|---|
+| **M5StickC Plus** (testado na 1.1) | ESP32-PICO-D4, 4 MB de flash |
+| **Cabo USB-C de dados** | Alguns cabos só carregam. Use um que transfira dados |
+| **Computador** (macOS, Linux ou Windows) | Só para gravar o aparelho |
+| **Python 3.9+** | Confira com `python3 --version` |
+| **Acesso ao painel do roteador** | Para trocar o DNS |
+| **Wi-Fi 2,4 GHz** | O ESP32 não conecta em redes só 5 GHz |
+
+> Deixe o M5 **sempre ligado**, de preferência na tomada pelo USB. Se ele desligar com o roteador apontando para ele, os sites param de abrir.
+
+### 1. Instale as ferramentas (só uma vez)
+
+As ferramentas ficam num ambiente Python isolado dentro da pasta do projeto. Nada mais muda no seu computador.
+
+**macOS / Linux**
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
+
+**Windows (PowerShell)**
+```powershell
+py -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+```
+
+### 2. Conecte o M5
+
+1. Ligue o M5 no computador pelo cabo USB-C. Se ele estiver desligado, segure o botão lateral esquerdo (**PWR**) por 2 segundos.
+2. Confira se a porta apareceu:
+   - **macOS:** `ls /dev/cu.usbserial-*`
+   - **Linux:** `ls /dev/ttyUSB*` (se der erro de permissão, rode `sudo usermod -aG dialout $USER` e faça logout e login)
+   - **Windows:** Gerenciador de Dispositivos → *Portas (COM e LPT)*. Se não aparecer nada, instale o [driver FTDI VCP](https://ftdichip.com/drivers/vcp-drivers/).
+
+### 3. Grave o firmware
+
+```bash
+.venv/bin/pio run -t upload          # Windows: .venv\Scripts\pio run -t upload
+```
+
+Na primeira vez ele baixa o compilador do ESP32 (~500 MB) e leva alguns minutos. No final aparece `[SUCCESS]`. Se ele não achar a porta, adicione `--upload-port /dev/cu.usbserial-XXXX` (ou `--upload-port COM3`).
+
+### 4. Grave as listas de bloqueio
+
+O computador baixa as 33 listas, junta tudo, remove repetidos e grava o resultado direto no flash do M5.
+
+**macOS / Linux**
+```bash
+./atualizar_listas.sh
+```
+
+**Windows** (troque `COM3` pela sua porta)
+```powershell
+.venv\Scripts\python tools\build_lists.py
+.venv\Scripts\python tools\make_fs_image.py .pio\littlefs.bin
+.venv\Scripts\python -m esptool --chip esp32 --port COM3 --baud 1500000 write_flash 0x180000 .pio\littlefs.bin
+```
+
+O M5 reinicia, o mascote choca e o aparelho entra no modo de configuração.
+
+### 5. Conecte ao seu Wi-Fi
+
+1. No celular, entre na rede Wi-Fi **`Sinkling`**. Aperte **[B]** no M5 para ver um QR code que conecta sozinho.
+2. A página de configuração abre sozinha. Se não abrir, acesse **`http://192.168.4.1`**.
+3. Toque na sua rede e digite a senha.
+4. **Recomendado:** abra **IP fixo** e escolha um endereço fora da faixa do DHCP do roteador, por exemplo `192.168.0.5`, com gateway `192.168.0.1` e máscara `255.255.255.0`.
+5. Toque em **Salvar e conectar**.
+
+O M5 reinicia e mostra o IP dele em verde. Anote esse IP. Se a senha estiver errada, a rede `Sinkling` volta a aparecer para você tentar de novo.
+
+### 6. Aponte o DNS do roteador para o M5
+
+É este passo que protege todos os aparelhos da casa.
+
+1. Abra o painel do roteador, geralmente em `http://192.168.0.1` ou `http://192.168.1.1`.
+2. Procure as opções de **DHCP**, **LAN** ou **DNS**.
+3. Em **DNS primário**, coloque o IP do M5. Deixe o **DNS secundário vazio**: se colocar `8.8.8.8` ali, parte dos aparelhos ignora o M5.
+4. Salve e reconecte os aparelhos ao Wi-Fi.
+
+<details>
+<summary>Exemplo: Claro HGJ310 (Humax)</summary>
+
+1. Acesse `http://192.168.0.1` e entre com o usuário e a senha da etiqueta.
+2. **Menu → Rede → DNSv4**.
+3. Ative **USAR ESSES SERVIDORES DNS**.
+4. **DNS primário:** IP do M5. **Secundário:** vazio.
+5. **APLICAR AJUSTES**.
+
+O HGJ310 não tem reserva de IP por DHCP, então use o **IP fixo** no passo 5.
+
+</details>
+
+<details>
+<summary>Meu roteador não deixa trocar o DNS</summary>
+
+Coloque o IP do M5 como DNS em cada aparelho:
+
+- **Android:** Configurações → Wi-Fi → sua rede → IP estático → DNS 1. Desative também o **DNS privado**.
+- **iPhone / iPad:** Ajustes → Wi-Fi → (i) → Configurar DNS → Manual.
+- **Windows:** Configurações → Rede → Wi-Fi → Propriedades → Atribuição de servidor DNS → Manual.
+- **macOS:** Ajustes do Sistema → Rede → Wi-Fi → Detalhes → DNS.
+
+</details>
+
+### 7. Confira se está funcionando
+
+```bash
+nslookup doubleclick.net 192.168.0.5    # deve responder 0.0.0.0 (bloqueado)
+nslookup wikipedia.org 192.168.0.5      # deve responder um IP real (liberado)
+```
+
+Você também pode abrir o [teste de bloqueio do d3ward](https://d3ward.github.io/toolz/adblock) no celular e ver o contador do M5 subir.
+
+## Uso no dia a dia
+
+### Botões
+
+| Botão | Ação |
+|---|---|
+| **[A]** (botão grande da frente) | Pausar / retomar o bloqueio |
+| **[A]** segurado por 5 s | Reiniciar |
+| **[B]** (lateral direito) | Próxima tela |
+| **[B]** segurado por 5 s | Esquecer o Wi-Fi e voltar à configuração |
+| **[PWR]** (lateral esquerdo), um toque | Apaga / acende a tela |
+| **[PWR]** segurado por ~2 s | Desliga. Aperte de novo para ligar |
+
+### Telas
+
+1. **Mascote:** nome, humor, anúncios comidos e nível.
+2. **Painel:** status, bloqueados, taxa de bloqueio e último domínio bloqueado.
+3. **Recentes:** os cinco últimos domínios bloqueados.
+4. **Rede:** IP para usar como DNS, sinal do Wi-Fi, upstream, memória e tempo ligado.
+5. **Botões:** guia rápido.
+6. **Créditos:** QR code para o projeto.
+
+### Mantendo as listas atualizadas
+
+As listas mudam toda semana. Uma vez por mês, com o M5 no USB, rode `./atualizar_listas.sh` de novo. Para adicionar ou remover listas, edite `src/default_lists.h`. As primeiras têm prioridade se o flash encher.
+
+> O script regrava os liberados a partir de `data/allow.txt`. Copie para esse arquivo os sites que você liberou pelo painel antes de rodar.
+
+O botão **Salvar e baixar no M5** do painel também funciona sem computador, mas é mais lento e cabe menos domínios.
+
+## Problemas comuns
+
+| Problema | Solução |
+|---|---|
+| **Os sites pararam de abrir** | O M5 desligou ou mudou de IP. Tire o DNS personalizado do roteador, depois ligue o M5 ou ajuste o IP |
+| **A porta USB não aparece** | Use um cabo de dados. No Windows, instale o driver FTDI |
+| **Um aparelho ainda mostra anúncios** | Desative o *DNS privado* do Android e o *DNS seguro* do navegador. O aparelho também pode estar usando o DNS IPv6 do provedor |
+| **Um site ou app parou de funcionar** | Ache o domínio na aba **Registro** e adicione em **Liberados** |
+| **O M5 não conecta no Wi-Fi** | Use uma rede 2,4 GHz e confira a senha |
+| **Os anúncios do YouTube / Instagram continuam** | É um limite de todo bloqueador por DNS, Pi-hole incluído: esses anúncios vêm dos mesmos servidores que os vídeos |
+| **Quero ver o log do aparelho** | `.venv/bin/pio device monitor` |
+
+## Por dentro
+
+<details>
+<summary id="como-cabem-540-mil-domínios-em-4-mb"><b>Como cabem 540 mil domínios em 4 MB</b></summary>
+
+- Cada domínio vira um **hash FNV-1a de 64 bits**. 6 bits escolhem um de **64 baldes** (`/bl/00` … `/bl/3f` no LittleFS) e 32 bits são gravados **ordenados** no balde, cerca de 4 bytes por domínio.
+- A busca é **binária direto no flash**. A lista nunca vai para a RAM, porque o ESP32 tem só ~300 KB e nenhuma PSRAM.
+- O bloqueio é **por sufixo**: se `ads.com` está na lista, `x.y.ads.com` também é bloqueado. O `build_lists.py` remove subdomínios redundantes antes de gravar, e assim cabem mais listas.
+- Resultados recentes ficam num **cache** de 256 entradas.
+- O servidor DNS roda numa **task própria** no núcleo 0 e repassa as consultas liberadas ao upstream com IDs aleatórios.
+
+</details>
+
+<details>
+<summary><b>Estrutura do projeto</b></summary>
+
+```
+src/main.cpp             Wi-Fi, portal de configuração, botões, API do painel
+src/ui.cpp               telas do M5, sprites do mascote, animações de boot e nascimento
+src/pet.cpp              mascote: nomes, níveis, humores
+src/i18n.h               idioma do aparelho (inglês padrão, português)
+src/names.cpp            descoberta do nome dos aparelhos (mDNS, NetBIOS) e nomes manuais
+src/dnsproxy.cpp         servidor DNS (porta 53)
+src/blocklist.cpp        busca nos baldes, liberados, download no próprio M5
+src/state.cpp            estatísticas, histórico de 24h, mais bloqueados
+src/webpages.h           painel web, portal de configuração, traduções
+src/default_lists.h      listas de bloqueio e liberados padrão
+tools/build_lists.py     monta a blocklist no computador
+tools/make_fs_image.py   gera a imagem LittleFS
+tools/demo_server.py     roda o painel localmente com dados de demonstração
+tools/readme_assets.py   gera as imagens deste README
+atualizar_listas.sh      baixa + monta + grava as listas
+```
+
+</details>
+
+<details>
+<summary><b>Mexendo no painel sem o aparelho</b></summary>
+
+```bash
+python3 tools/demo_server.py 8053 pt     # http://localhost:8053  (portal em /setup)
+```
+
+O servidor de demonstração lê as páginas direto de `src/webpages.h`, então você vê exatamente o que o firmware serve. Use `.venv/bin/python tools/readme_assets.py` para gerar de novo as imagens do aparelho em `docs/images`.
+
+</details>
+
+<details>
+<summary><b>Sobre os idiomas</b></summary>
+
+O painel está em inglês, português e chinês. A tela do M5 tem inglês e português. O flash não tem espaço para uma fonte chinesa, então a tela mostra inglês quando 中文 está selecionado.
+
+</details>
+
+## Créditos e licença
+
+O **Sinkling** foi criado e é mantido por **[@ajdamiao](https://github.com/ajdamiao)**.
+
+Distribuído sob a **[Licença Apache 2.0](LICENSE)**. Você pode usar, modificar e distribuir, inclusive comercialmente, desde que mantenha o arquivo [`NOTICE`](NOTICE) e os créditos ao autor.
+
+As listas de bloqueio **não** estão neste repositório. Elas são baixadas das fontes originais e pertencem aos seus autores: [StevenBlack](https://github.com/StevenBlack/hosts), [HaGeZi](https://github.com/hagezi/dns-blocklists), [firebog](https://firebog.net), [AdAway](https://adaway.org), [Phishing Army](https://phishing.army) e outros.
+
+<div align="center"><br><sub>Feito com um ESP32 minúsculo e muitos anúncios bloqueados.</sub></div>
