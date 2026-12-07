@@ -1,0 +1,19 @@
+Sinkling
+Copyright 2026 ajdamiao (https://github.com/ajdamiao)
+
+Created by @ajdamiao.
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+If you redistribute this project or a work derived from it, you must keep this
+NOTICE file and the attribution to @ajdamiao (Apache License 2.0, section 4(d)).
+
+The "Creditos" screen on the device and the "criado por @ajdamiao" footer in the
+web dashboard are the attribution notices of this project.
+
+Third-party components:
+- M5Unified / M5GFX - Copyright M5Stack Technology Co., Ltd. - MIT License
+- Arduino core for ESP32 - Espressif Systems - LGPL-2.1
+- Blocklists are NOT included in this repository. They are downloaded from their
+  original sources (see src/default_lists.h) and remain under the licenses of
+  their respective authors (StevenBlack, HaGeZi, firebog.net, AdAway,
+  Phishing Army and others).

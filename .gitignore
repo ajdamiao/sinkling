@@ -1,0 +1,6 @@
+.venv/
+.pio/
+data/bl/
+data/blmeta.txt
+.DS_Store
+__pycache__/
