@@ -279,7 +279,7 @@ You can also open [d3ward's ad block test](https://d3ward.github.io/toolz/adbloc
 
 ### Keeping the lists fresh
 
-Blocklists change every week. Once a month, with the M5 on USB, run `./update_lists.sh` again. To add or remove lists, edit `src/default_lists.h`. The first lists take priority if the flash fills up.
+Blocklists change every week. Once a month, with the M5 on USB, run `./update_lists.sh` again. To add or remove lists, edit `src/dns/default_lists.h`. The first lists take priority if the flash fills up.
 
 > The script rewrites the allowlist from `data/allow.txt`. Copy any sites you allowed in the dashboard into that file first.
 
@@ -314,21 +314,24 @@ The dashboard's **Save and download on the M5** button also works without a comp
 <summary><b>Project layout</b></summary>
 
 ```
-src/main.cpp             Wi-Fi, setup portal, buttons, dashboard API
-src/ui.cpp               M5 screens, mascot sprites, boot and hatch animations
-src/pet.cpp              mascot: names, levels, moods
-src/i18n.h               device language (English default, Portuguese)
-src/names.cpp            device-name discovery (mDNS, NetBIOS) and manual names
-src/dnsproxy.cpp         DNS server (port 53)
-src/blocklist.cpp        bucket lookup, allowlist, on-device download
-src/state.cpp            stats, 24-hour history, top blocked
-src/webpages.h           web dashboard, setup portal, translations
-src/default_lists.h      blocklists and default allowlist
-tools/build_lists.py     builds the blocklist on your computer
-tools/make_fs_image.py   builds the LittleFS image
-tools/demo_server.py     runs the dashboard locally with demo data
-tools/readme_assets.py   renders the images in this README
+src/
+  main.cpp               boot sequence and main loop
+  core/                  app state and actions, settings (config.h), stats, language, helpers
+  dns/                   DNS server (port 53), blocklist lookup and on-device download, default lists
+  net/                   Wi-Fi and setup portal, web server and JSON API, device-name discovery
+  pet/                   the mascot: names, levels, moods
+  device/                buttons and power (AXP192)
+  ui/                    screen: drawing helpers, sprites, boot and hatch animations, pages
+web/                     dashboard, setup portal, styles and translations (HTML/CSS/JS)
+  partials/              shared snippets, pulled in with <!--#include partials/NAME.html-->
+tools/
+  embed_web.py           embeds web/ into the firmware (runs on every build)
+  build_lists.py         builds the blocklist on your computer
+  make_fs_image.py       builds the LittleFS image
+  demo_server.py         runs the dashboard locally with demo data
+  readme_assets.py       renders the images in this README
 update_lists.sh          download + build + flash the lists
+.github/workflows/       builds the firmware on every push
 ```
 
 </details>
@@ -340,7 +343,7 @@ update_lists.sh          download + build + flash the lists
 python3 tools/demo_server.py 8053 en     # http://localhost:8053  (setup portal at /setup)
 ```
 
-The demo server reads the pages straight from `src/webpages.h`, so what you see is exactly what the firmware serves. Use `.venv/bin/python tools/readme_assets.py` to regenerate the device images in `docs/images`.
+The pages live in `web/` as plain HTML, CSS and JS files. Edit them there: before every PlatformIO build, `tools/embed_web.py` resolves the `<!--#include partials/NAME.html-->` directives and generates `src/net/web_assets.h` (generated, not committed, never edit it by hand); you can also run `python3 tools/embed_web.py` yourself. The demo server reads `web/` with the same code, so what you see is exactly what the firmware serves, and a reload picks up your edits. Use `.venv/bin/python tools/readme_assets.py` to regenerate the device images in `docs/images`.
 
 </details>
 

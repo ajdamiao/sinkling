@@ -292,7 +292,7 @@ Você também pode abrir o [teste de bloqueio do d3ward](https://d3ward.github.i
 
 ### Mantendo as listas atualizadas
 
-As listas mudam toda semana. Uma vez por mês, com o M5 no USB, rode `./update_lists.sh` de novo. Para adicionar ou remover listas, edite `src/default_lists.h`. As primeiras têm prioridade se o flash encher.
+As listas mudam toda semana. Uma vez por mês, com o M5 no USB, rode `./update_lists.sh` de novo. Para adicionar ou remover listas, edite `src/dns/default_lists.h`. As primeiras têm prioridade se o flash encher.
 
 > O script regrava os liberados a partir de `data/allow.txt`. Copie para esse arquivo os sites que você liberou pelo painel antes de rodar.
 
@@ -327,21 +327,24 @@ O botão **Salvar e baixar no M5** do painel também funciona sem computador, ma
 <summary><b>Estrutura do projeto</b></summary>
 
 ```
-src/main.cpp             Wi-Fi, portal de configuração, botões, API do painel
-src/ui.cpp               telas do M5, sprites do mascote, animações de boot e nascimento
-src/pet.cpp              mascote: nomes, níveis, humores
-src/i18n.h               idioma do aparelho (inglês padrão, português)
-src/names.cpp            descoberta do nome dos aparelhos (mDNS, NetBIOS) e nomes manuais
-src/dnsproxy.cpp         servidor DNS (porta 53)
-src/blocklist.cpp        busca nos baldes, liberados, download no próprio M5
-src/state.cpp            estatísticas, histórico de 24h, mais bloqueados
-src/webpages.h           painel web, portal de configuração, traduções
-src/default_lists.h      listas de bloqueio e liberados padrão
-tools/build_lists.py     monta a blocklist no computador
-tools/make_fs_image.py   gera a imagem LittleFS
-tools/demo_server.py     roda o painel localmente com dados de demonstração
-tools/readme_assets.py   gera as imagens deste README
+src/
+  main.cpp               sequência de boot e loop principal
+  core/                  estado e ações do app, ajustes (config.h), estatísticas, idioma, utilitários
+  dns/                   servidor DNS (porta 53), busca na blocklist e download no próprio M5, listas padrão
+  net/                   Wi-Fi e portal de configuração, servidor web e API JSON, nome dos aparelhos
+  pet/                   o mascote: nomes, níveis, humores
+  device/                botões e energia (AXP192)
+  ui/                    tela: funções de desenho, sprites, animações de boot e nascimento, páginas
+web/                     painel, portal de configuração, estilos e traduções (HTML/CSS/JS)
+  partials/              trechos compartilhados, incluídos com <!--#include partials/NOME.html-->
+tools/
+  embed_web.py           embute o web/ no firmware (roda a cada build)
+  build_lists.py         monta a blocklist no computador
+  make_fs_image.py       gera a imagem LittleFS
+  demo_server.py         roda o painel localmente com dados de demonstração
+  readme_assets.py       gera as imagens deste README
 update_lists.sh          baixa + monta + grava as listas
+.github/workflows/       compila o firmware a cada push
 ```
 
 </details>
@@ -353,7 +356,7 @@ update_lists.sh          baixa + monta + grava as listas
 python3 tools/demo_server.py 8053 pt     # http://localhost:8053  (portal em /setup)
 ```
 
-O servidor de demonstração lê as páginas direto de `src/webpages.h`, então você vê exatamente o que o firmware serve. Use `.venv/bin/python tools/readme_assets.py` para gerar de novo as imagens do aparelho em `docs/images`.
+As páginas ficam em `web/` como arquivos HTML, CSS e JS comuns. Edite lá: antes de cada build do PlatformIO, o `tools/embed_web.py` resolve as diretivas `<!--#include partials/NOME.html-->` e gera o `src/net/web_assets.h` (gerado, fora do git, nunca edite à mão); você também pode rodar `python3 tools/embed_web.py` direto. O servidor de demonstração lê `web/` com o mesmo código, então você vê exatamente o que o firmware serve, e basta recarregar a página para ver suas mudanças. Use `.venv/bin/python tools/readme_assets.py` para gerar de novo as imagens do aparelho em `docs/images`.
 
 </details>
 

@@ -281,7 +281,7 @@ nslookup wikipedia.org 192.168.0.5      # 应返回真实 IP（已放行）
 
 ### 保持列表更新
 
-拦截列表每周都在变化。建议每月一次，用 USB 连接 M5 后再次运行 `./update_lists.sh`。要增删列表，请编辑 `src/default_lists.h`；闪存满时，排在前面的列表优先。
+拦截列表每周都在变化。建议每月一次，用 USB 连接 M5 后再次运行 `./update_lists.sh`。要增删列表，请编辑 `src/dns/default_lists.h`；闪存满时，排在前面的列表优先。
 
 > 脚本会根据 `data/allow.txt` 重写白名单。运行前，请先把你在控制台中放行的网站复制到该文件。
 
@@ -316,21 +316,24 @@ nslookup wikipedia.org 192.168.0.5      # 应返回真实 IP（已放行）
 <summary><b>项目结构</b></summary>
 
 ```
-src/main.cpp             Wi-Fi、配置门户、按键、控制台 API
-src/ui.cpp               M5 屏幕、吉祥物像素图、开机与孵化动画
-src/pet.cpp              吉祥物：名字、等级、心情
-src/i18n.h               设备语言（默认英文，葡萄牙文）
-src/names.cpp            设备名称识别（mDNS、NetBIOS）与手动命名
-src/dnsproxy.cpp         DNS 服务器（53 端口）
-src/blocklist.cpp        桶查找、白名单、设备端下载
-src/state.cpp            统计、24 小时历史、拦截排行
-src/webpages.h           网页控制台、配置门户、翻译
-src/default_lists.h      拦截列表与默认白名单
-tools/build_lists.py     在电脑上生成拦截列表
-tools/make_fs_image.py   生成 LittleFS 镜像
-tools/demo_server.py     用演示数据在本地运行控制台
-tools/readme_assets.py   生成本文档中的图片
+src/
+  main.cpp               启动流程与主循环
+  core/                  应用状态与操作、设置（config.h）、统计、语言、工具函数
+  dns/                   DNS 服务器（53 端口）、拦截列表查找与设备端下载、默认列表
+  net/                   Wi-Fi 与配置门户、网页服务器与 JSON API、设备名称识别
+  pet/                   吉祥物：名字、等级、心情
+  device/                按键与电源（AXP192）
+  ui/                    屏幕：绘图函数、像素图、开机与孵化动画、各页面
+web/                     控制台、配置门户、样式与翻译（HTML/CSS/JS）
+  partials/              共享片段，用 <!--#include partials/NAME.html--> 引入
+tools/
+  embed_web.py           把 web/ 嵌入固件（每次编译自动运行）
+  build_lists.py         在电脑上生成拦截列表
+  make_fs_image.py       生成 LittleFS 镜像
+  demo_server.py         用演示数据在本地运行控制台
+  readme_assets.py       生成本文档中的图片
 update_lists.sh          下载 + 生成 + 烧录列表
+.github/workflows/       每次推送时编译固件
 ```
 
 </details>
@@ -342,7 +345,7 @@ update_lists.sh          下载 + 生成 + 烧录列表
 python3 tools/demo_server.py 8053 zh     # http://localhost:8053（配置门户在 /setup）
 ```
 
-演示服务器直接读取 `src/webpages.h` 中的页面，所见即固件所发。运行 `.venv/bin/python tools/readme_assets.py` 可重新生成 `docs/images` 中的设备图片。
+页面以普通的 HTML、CSS 和 JS 文件存放在 `web/` 中，请直接在那里修改：每次 PlatformIO 编译前，`tools/embed_web.py` 会解析 `<!--#include partials/NAME.html-->` 指令并生成 `src/net/web_assets.h`（自动生成、不纳入版本控制，切勿手动修改）；也可以手动运行 `python3 tools/embed_web.py`。演示服务器用同样的代码读取 `web/`，所见即固件所发，刷新页面即可看到修改。运行 `.venv/bin/python tools/readme_assets.py` 可重新生成 `docs/images` 中的设备图片。
 
 </details>
 
