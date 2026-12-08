@@ -54,7 +54,7 @@ const D={
 'Restart':['Reiniciar','重启'],'Reset stats':['Zerar estatísticas','清零统计'],'Forget Wi-Fi':['Esquecer Wi-Fi','清除 Wi-Fi'],
 'Blocking on':['Bloqueio ativo','拦截已开启'],'Paused':['Pausado','已暂停'],'Pause blocking':['Pausar bloqueio','暂停拦截'],'Resume blocking':['Retomar bloqueio','恢复拦截'],
 'total':['total','总计'],'lists':['listas','个列表'],'now':['agora','现在'],'nothing blocked yet':['nenhum bloqueio ainda','暂无拦截'],'no queries yet':['sem consultas ainda','暂无查询'],
-'Battery':['Bateria','电量'],'charging':['carregando','充电中'],'Free memory':['Memória livre','可用内存'],'Uptime':['Ligado há','运行时间'],
+'Board':['Placa','开发板'],'Battery':['Bateria','电量'],'charging':['carregando','充电中'],'Free memory':['Memória livre','可用内存'],'Uptime':['Ligado há','运行时间'],
 'Lv':['Nv','等级'],'updated':['atualizadas em','更新于'],'never updated':['nunca atualizadas','从未更新'],'list':['lista','列表'],'read':['lidos','已读取'],
 'Click to name it':['Clique para dar um nome','点击命名'],'name it':['dar nome','命名'],'Allowed':['Liberado','已放行'],
 'Name for device':['Nome para o aparelho','设备名称'],'(leave empty for automatic):':['(deixe vazio para automático):','（留空则自动识别）：'],

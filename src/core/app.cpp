@@ -1,9 +1,9 @@
 #include "core/app.h"
-#include <M5Unified.h>
 #include <WiFi.h>
 #include "core/i18n.h"
 #include "core/state.h"
 #include "dns/blocklist.h"
+#include "device/buttons.h"
 #include "ui/ui.h"
 
 namespace App {
@@ -50,14 +50,7 @@ void draw() {
   else if (BL::updating()) UI::drawUpdating();
   else if (!guideDone) UI::drawGuide(WiFi.localIP().toString());
   else UI::drawPage(page);
-  // hold-to-confirm progress for the long presses
-  if (M5.BtnB.isPressed()) {
-    uint32_t held = millis() - M5.BtnB.lastChange();
-    if (held > 800) UI::overlayReset((held - 800) / 4200.0f);
-  } else if (M5.BtnA.isPressed()) {
-    uint32_t held = millis() - M5.BtnA.lastChange();
-    if (held > 800) UI::overlayHold(T("Hold to", "Segure para"), T("restart", "reiniciar"), (held - 800) / 4200.0f);
-  }
+  Buttons::drawOverlay();  // hold-to-confirm progress for the long presses
   if (millis() < toastUntil) UI::overlayToast(toastMsg, toastGood);
   UI::present();
 }

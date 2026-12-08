@@ -4,8 +4,8 @@
 // The modules:
 //   core/    app state, settings, stats, language        dns/  DNS server and blocklist
 //   net/     Wi-Fi, web server and API, device names      pet/  the mascot
-//   device/  buttons and power                           ui/   everything drawn on the screen
-#include <M5Unified.h>
+//   device/  the board: buttons, power, battery          ui/   everything drawn on the screen
+// Boards: device/m5stick + ui/m5 (M5StickC Plus), device/generic + ui/headless (any ESP32, no screen).
 #include <WiFi.h>
 #include <Preferences.h>
 #include <time.h>
@@ -14,8 +14,8 @@
 #include "core/i18n.h"
 #include "core/state.h"
 #include "core/util.h"
+#include "device/board.h"
 #include "device/buttons.h"
-#include "device/power.h"
 #include "dns/blocklist.h"
 #include "dns/dnsproxy.h"
 #include "net/names.h"
@@ -52,12 +52,12 @@ static void startRun() {
   App::listCnt = BL::listCount();
   Names::begin();
   if (BL::count() == 0) App::wantUpdate = true;  // flashed from the browser: download the lists on the device
-  Serial.printf("[RUN] IP %s  list=%u domains\n", WiFi.localIP().toString().c_str(), BL::count());
+  Serial.printf("[RUN] %s  IP %s  list=%u domains\n", Board::name(), WiFi.localIP().toString().c_str(), BL::count());
 }
 
 // keeps the device responsive while the blocklists download on the device
 static void onUpdateProgress() {
-  M5.update();
+  Board::update();
   Buttons::handle();
   Web::loop();
   if (millis() - App::lastDraw > 1000) App::draw();  // no sprite during updates: draw less often
@@ -84,10 +84,7 @@ static void checkListUpdates(uint32_t now) {
 }
 
 void setup() {
-  auto cfg = M5.config();
-  cfg.serial_baudrate = 115200;
-  M5.begin(cfg);
-  Power::configure();
+  Board::begin();
   loadLanguage();
   UI::begin();
   UI::setBrightness(App::BRIGHT);
@@ -121,7 +118,7 @@ void setup() {
 }
 
 void loop() {
-  M5.update();
+  Board::update();
   Buttons::handle();
   uint32_t now = millis();
 

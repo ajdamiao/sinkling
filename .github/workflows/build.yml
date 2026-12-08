@@ -19,6 +19,6 @@ jobs:
       - name: Install PlatformIO
         run: pip install -r requirements.txt
       - name: Build firmware
-        run: pio run
+        run: pio run -e m5stickc-plus -e esp32-generic
       - name: Check tools
         run: python -m py_compile tools/*.py

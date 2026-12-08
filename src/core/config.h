@@ -18,3 +18,12 @@
 
 // If stuck in setup mode with a saved network and nobody connects, retry after (ms)
 #define PORTAL_RETRY_MS (5UL * 60UL * 1000UL)
+
+// Generic ESP32 boards (no screen): BOOT button and an optional status LED.
+// Override with build flags, e.g. -DSTATUS_LED_PIN=-1 to disable the LED.
+#ifndef BOOT_BUTTON_PIN
+#define BOOT_BUTTON_PIN 0
+#endif
+#ifndef STATUS_LED_PIN
+#define STATUS_LED_PIN 2      // blue LED on most ESP32 DevKit boards
+#endif

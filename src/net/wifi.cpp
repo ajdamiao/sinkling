@@ -1,5 +1,4 @@
 #include "net/wifi.h"
-#include <M5Unified.h>
 #include <WiFi.h>
 #include <DNSServer.h>
 #include <ESPmDNS.h>
@@ -9,6 +8,7 @@
 #include "core/config.h"
 #include "core/i18n.h"
 #include "core/util.h"
+#include "device/board.h"
 #include "ui/ui.h"
 
 namespace Net {
@@ -33,7 +33,7 @@ bool connect(const String& ssid, const String& pass) {
   while (WiFi.status() != WL_CONNECTED && millis() - t0 < 25000) {
     float k = std::min(1.0f, (millis() - t0) / 15000.0f);
     UI::bootStatus((String(T("connecting to ", "conectando a ")) + ssid).c_str(), 0.45f + 0.35f * k);
-    M5.update();
+    Board::update();
     delay(150);
   }
   return WiFi.status() == WL_CONNECTED;

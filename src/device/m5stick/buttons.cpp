@@ -48,4 +48,14 @@ void handle() {
   }
 }
 
+void drawOverlay() {
+  if (M5.BtnB.isPressed()) {
+    uint32_t held = millis() - M5.BtnB.lastChange();
+    if (held > 800) UI::overlayReset((held - 800) / 4200.0f);
+  } else if (M5.BtnA.isPressed()) {
+    uint32_t held = millis() - M5.BtnA.lastChange();
+    if (held > 800) UI::overlayHold(T("Hold to", "Segure para"), T("restart", "reiniciar"), (held - 800) / 4200.0f);
+  }
+}
+
 }  // namespace Buttons

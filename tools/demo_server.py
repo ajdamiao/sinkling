@@ -49,7 +49,7 @@ def stats() -> dict:
         "up": int(time.time() - T0) + 3 * 86400 + 4 * 3600, "rssi": -54, "heap": 112_400, "bat": 100,
         "fu": 2_380_000, "ft": 2_621_440, "lc": 33, "chg": 1,
         "pn": "Mochi", "plv": 4, "pln": "Guardian", "pf": 0.31, "pm": "feliz", "pc": 494,
-        "pmod": 0, "lang": LANG["l"],
+        "pmod": 0, "lang": LANG["l"], "board": "M5StickC Plus",
         "h": hours, "top": TOP,
         "log": [[d, b, ip, t, (i * 7) % 300, n] for i, (d, b, ip, t, n) in enumerate(LOG)],
     }

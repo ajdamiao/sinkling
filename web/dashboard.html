@@ -106,7 +106,7 @@ const H=new Date().getHours(),hh=k=>String((H-k+24)%24).padStart(2,'0')+'h';$('a
 const tm=j.top.length?j.top[0][1]:1;$('top').innerHTML=j.top.slice(0,6).map(x=>`<div style="display:flex;flex-direction:column;gap:6px"><div class=kv><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:Inter,sans-serif;font-size:13px">${esc(x[0])}</span><span class=muted>${N(x[1])}</span></div><div class=track><b style="width:${Math.round(x[1]/tm*100)}%"></b></div></div>`).join('')||`<span class=muted>${t('nothing blocked yet')}</span>`;
 $('rec').innerHTML=j.log.slice(0,7).map(e=>row(e,0)).join('')||`<tr><td class=muted>${t('no queries yet')}</td></tr>`;
 $('lg').innerHTML=j.log.filter(e=>!$('ob').checked||e[1]).map(e=>row(e,1)).join('');
-const dv=[['IP',j.ip],['Upstream',j.us],['Wi-Fi',j.rssi+' dBm'],[t('Battery'),j.bat+'%'+(j.chg?' · '+t('charging'):'')],[t('Free memory'),N(Math.round(j.heap/1024))+' KB'],[t('Uptime'),ago(j.up)]];
+const dv=[[t('Board'),j.board||'M5StickC Plus'],['IP',j.ip],['Upstream',j.us],['Wi-Fi',j.rssi+' dBm']];if(j.bat>=0)dv.push([t('Battery'),j.bat+'%'+(j.chg?' · '+t('charging'):'')]);dv.push([t('Free memory'),N(Math.round(j.heap/1024))+' KB'],[t('Uptime'),ago(j.up)]);
 $('dev').innerHTML=dv.map(k=>`<div class=kv><span class=muted>${k[0]}</span><span>${esc(k[1])}</span></div>`).join('');
 $('fl').textContent=F(j.fu/1048576,2)+' / '+F(j.ft/1048576,2)+' MB';$('flb').style.width=Math.round(100*j.fu/j.ft)+'%';
 if(j.pn!==undefined){$('pn').textContent=j.pn;$('plv').textContent=t('Lv')+' '+j.plv+' · '+LV[L][j.plv-1]+' · '+MN[L][j.pmod];$('pbar').style.width=Math.round(j.pf*100)+'%';$('pcomb').textContent=N(j.pc)+' '+t('possible names');

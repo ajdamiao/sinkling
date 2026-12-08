@@ -9,8 +9,8 @@
 #include "dns/dnsproxy.h"
 #include "pet/pet.h"
 #include "ui/ui.h"
-#include "ui/gfx.h"
-#include "ui/sprites.h"
+#include "ui/m5/gfx.h"
+#include "ui/m5/sprites.h"
 
 namespace UI {
 

@@ -1,5 +1,4 @@
 // Normal mode: the dashboard page and its JSON API.
-#include <M5Unified.h>
 #include <WiFi.h>
 #include "net/web.h"
 #include "net/web_common.h"
@@ -11,6 +10,7 @@
 #include "core/i18n.h"
 #include "core/state.h"
 #include "core/util.h"
+#include "device/board.h"
 #include "dns/blocklist.h"
 #include "dns/dnsproxy.h"
 #include "pet/pet.h"
@@ -39,9 +39,10 @@ static void apiStats() {
   j += ",\"full\":"; j += BL::fsFull ? 1 : 0;
   j += ",\"us\":\"" + DNSP::upstreamStr() + "\"";
   j += ",\"up\":" + String(millis() / 1000) + ",\"rssi\":" + String(WiFi.RSSI());
-  j += ",\"heap\":" + String(ESP.getFreeHeap()) + ",\"bat\":" + String(M5.Power.getBatteryLevel());
+  j += ",\"heap\":" + String(ESP.getFreeHeap()) + ",\"bat\":" + String(Board::battery());
   j += ",\"fu\":" + String(BL::fsUsed()) + ",\"ft\":" + String(BL::fsTotal());
-  j += ",\"lc\":" + String(App::listCnt) + ",\"chg\":" + String(M5.Power.isCharging() ? 1 : 0);
+  j += ",\"board\":\"" + String(Board::name()) + "\"";
+  j += ",\"lc\":" + String(App::listCnt) + ",\"chg\":" + String(Board::charging() ? 1 : 0);
   // mascot
   float pf;
   int lv = Pet::level(Pet::eaten(), &pf);
