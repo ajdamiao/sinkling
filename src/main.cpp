@@ -10,6 +10,7 @@
 #include <Preferences.h>
 #include <time.h>
 #include "core/app.h"
+#include "core/auth.h"
 #include "core/config.h"
 #include "core/i18n.h"
 #include "core/state.h"
@@ -18,6 +19,7 @@
 #include "device/buttons.h"
 #include "dns/blocklist.h"
 #include "dns/dnsproxy.h"
+#include "dns/local.h"
 #include "net/names.h"
 #include "net/web.h"
 #include "net/wifi.h"
@@ -46,6 +48,9 @@ static void startRun() {
   St::ownIp = (uint32_t)WiFi.localIP();
   String d1 = App::prefs.getString("dns1", DEFAULT_DNS1), d2 = App::prefs.getString("dns2", DEFAULT_DNS2);
   Net::setOwnDns(d1);
+  Auth::begin();
+  Local::begin();
+  DNSP::setBypass(App::prefs.getString("byp", ""));
   DNSP::start(d1, d2);
   Net::startServices();
   Web::beginDashboard();
@@ -63,20 +68,23 @@ static void onUpdateProgress() {
   if (millis() - App::lastDraw > 1000) App::draw();  // no sprite during updates: draw less often
 }
 
-// downloads lists on the device when asked from the dashboard, when there are none, or every AUTO_UPDATE_DAYS
+// downloads lists on the device when asked from the dashboard, when there are none, or every N days
+// (Settings > Automatic list updates)
 static void checkListUpdates(uint32_t now) {
   if (now - lastAutoChk > 60000) {
     lastAutoChk = now;
     BL::fixTime();
     time_t t = time(nullptr);
     uint32_t lu = BL::lastUpdate();
-    if (AUTO_UPDATE_DAYS > 0 && lu > 1700000000 && t > 1700000000 && (uint32_t)t - lu > AUTO_UPDATE_DAYS * 86400UL) App::wantUpdate = true;
+    uint32_t days = App::autoUpdateDays();
+    if (days > 0 && lu > 1700000000 && t > 1700000000 && (uint32_t)t - lu > days * 86400UL) App::wantUpdate = true;
     if (BL::count() == 0 && now - lastUpdTry > 30UL * 60UL * 1000UL) App::wantUpdate = true;  // retry if it failed
   }
   if (App::wantUpdate && WiFi.isConnected() && !BL::updating()) {
     App::wantUpdate = false;
     lastUpdTry = now;
     UI::releaseSprite();  // free RAM for the download
+    DNSP::clearCache();
     BL::update();
     UI::restoreSprite();
     App::draw();
@@ -120,6 +128,7 @@ void setup() {
 void loop() {
   Board::update();
   Buttons::handle();
+  App::tick();
   uint32_t now = millis();
 
   if (App::mode == App::PORTAL) {

@@ -19,6 +19,59 @@ static uint32_t     curKey = 0;
 static uint8_t      curIdx = 0;
 static TopEntry     top[TOP_N];
 static int          topCount = 0;
+static ClientStat   cli[CLIENTS_N];
+static int          cliCount = 0;
+static Daily        day = {};
+static uint32_t     dayKeyCache = 0, dayKeyAt = 0;
+
+// days since 1970-01-01 for a civil date (Howard Hinnant's algorithm)
+static uint32_t daysFromCivil(int y, unsigned m, unsigned d) {
+  y -= m <= 2;
+  const int era = (y >= 0 ? y : y - 399) / 400;
+  const unsigned yoe = (unsigned)(y - era * 400);
+  const unsigned doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+  const unsigned doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+  return era * 146097 + (int)doe - 719468;
+}
+
+// today's day number in local time, 0 while the clock is not set (cached: localtime is slow)
+static uint32_t dayKey() {
+  uint32_t ms = millis();
+  if (dayKeyCache && ms - dayKeyAt < 10000) return dayKeyCache;
+  time_t t = time(nullptr);
+  if (t < 1700000000) return 0;
+  struct tm tm;
+  localtime_r(&t, &tm);
+  dayKeyCache = daysFromCivil(tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday);
+  dayKeyAt = ms;
+  return dayKeyCache;
+}
+
+// moves the 30-day window forward (inside the critical section)
+static void advanceDay(uint32_t k) {
+  if (!k || k == day.key) return;
+  if (day.key == 0 || k < day.key || k - day.key >= DAYS) {
+    memset(day.q, 0, sizeof(day.q));
+    memset(day.b, 0, sizeof(day.b));
+  } else {
+    uint32_t s = k - day.key;
+    memmove(day.q, day.q + s, sizeof(uint32_t) * (DAYS - s));
+    memmove(day.b, day.b + s, sizeof(uint32_t) * (DAYS - s));
+    memset(day.q + DAYS - s, 0, sizeof(uint32_t) * s);
+    memset(day.b + DAYS - s, 0, sizeof(uint32_t) * s);
+  }
+  day.key = k;
+}
+
+static void countClient(uint32_t ip, bool blk) {
+  int mi = 0;
+  for (int i = 0; i < cliCount; i++) {
+    if (cli[i].ip == ip) { cli[i].q++; if (blk) cli[i].b++; return; }
+    if (cli[i].q < cli[mi].q) mi = i;
+  }
+  ClientStat& c = cliCount < CLIENTS_N ? cli[cliCount++] : cli[mi];
+  c = {ip, 1, blk ? 1u : 0u};
+}
 
 static uint32_t hourKey() {
   time_t t = time(nullptr);
@@ -56,10 +109,16 @@ static void countTop(const char* d) {
 }
 
 void record(const char* d, bool blk, uint32_t ip, uint16_t type) {
-  uint32_t k = hourKey();
+  uint32_t k = hourKey(), dk = dayKey();
   portENTER_CRITICAL(&mux);
   advance(k);
   hq[curIdx]++;
+  countClient(ip, blk);
+  if (dk) {
+    advanceDay(dk);
+    day.q[DAYS - 1]++;
+    if (blk) day.b[DAYS - 1]++;
+  }
   sessQ++;
   if (blk) {
     sessB++;
@@ -118,5 +177,38 @@ int topBlocked(TopEntry* out, int max) {
   if (n > max) n = max;
   memcpy(out, tmp, sizeof(TopEntry) * n);
   return n;
+}
+int topClients(ClientStat* out, int max) {
+  static ClientStat tmp[CLIENTS_N];
+  portENTER_CRITICAL(&mux);
+  int n = cliCount;
+  memcpy(tmp, cli, sizeof(ClientStat) * n);
+  portEXIT_CRITICAL(&mux);
+  std::sort(tmp, tmp + n, [](const ClientStat& a, const ClientStat& b) { return a.q > b.q; });
+  if (n > max) n = max;
+  memcpy(out, tmp, sizeof(ClientStat) * n);
+  return n;
+}
+
+bool daily(uint32_t* q, uint32_t* b) {
+  uint32_t dk = dayKey();
+  portENTER_CRITICAL(&mux);
+  advanceDay(dk);
+  memcpy(q, day.q, sizeof(day.q));
+  memcpy(b, day.b, sizeof(day.b));
+  portEXIT_CRITICAL(&mux);
+  return dk != 0;
+}
+
+void getDaily(Daily& out) {
+  portENTER_CRITICAL(&mux);
+  out = day;
+  portEXIT_CRITICAL(&mux);
+}
+
+void setDaily(const Daily& in) {
+  portENTER_CRITICAL(&mux);
+  day = in;
+  portEXIT_CRITICAL(&mux);
 }
 }  // namespace St

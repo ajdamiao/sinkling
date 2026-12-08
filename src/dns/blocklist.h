@@ -35,8 +35,13 @@ const std::vector<ListStatus>& statuses();
 int      listCount();
 String   listsText();
 bool     saveLists(const String& t);
+// user rules: one per line, "ads.com" (and its subdomains) or a pattern with '*' ("*tracker*")
 String   allowText();
 bool     saveAllow(const String& t);
+String   denyText();
+bool     saveDeny(const String& t);
+bool     addRule(bool allow, const String& domain);  // adds to one list, removes from the other
+int      ruleCount(bool allow);
 size_t   fsUsed();
 size_t   fsTotal();
 }  // namespace BL

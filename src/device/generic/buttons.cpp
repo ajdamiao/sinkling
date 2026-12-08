@@ -16,7 +16,7 @@ void handle() {
   if (pressed && !down) { down = true; since = now; }
   if (pressed && down && now - since >= 5000) {
     Serial.println("[BTN] forgetting Wi-Fi");
-    App::forgetWifi();
+    App::forgetWifi(true);
   }
   if (!pressed && down) {
     down = false;

@@ -20,6 +20,7 @@ static const int      NB          = 64;
 static const int      BUFE        = 32;          // entries per bucket buffer
 static const char*    LISTS_PATH  = "/lists.txt";
 static const char*    ALLOW_PATH  = "/allow.txt";
+static const char*    DENY_PATH   = "/deny.txt";
 
 volatile int      curList = 0, numLists = 0;
 volatile uint32_t curBytes = 0, totalAdded = 0;
@@ -32,7 +33,9 @@ static volatile bool            s_updating = false;
 static uint32_t                 s_count    = 0;
 static uint32_t                 s_lastUpd  = 0;
 static uint32_t                 s_bucketN[NB];
-static std::vector<String>      s_allow;
+// user rules: plain domains (match the domain and its subdomains) and patterns with '*'
+struct Rules { std::vector<String> dom, pat; };
+static Rules                    s_allow, s_deny;
 static std::vector<ListStatus>  s_status;
 static ProgressCb               s_cb = nullptr;
 
@@ -73,24 +76,50 @@ static bool writeFile(const char* p, const String& s) {
   return true;
 }
 
-static void loadAllow() {
-  String t = readFile(ALLOW_PATH);
-  std::vector<String> v;
+// '*' matches any run of characters (ads.*, *tracker*, *.doubleclick.net)
+static bool glob(const char* p, const char* s) {
+  const char *star = nullptr, *ss = nullptr;
+  while (*s) {
+    if (*p == '*') { star = p++; ss = s; }
+    else if (*p == *s) { p++; s++; }
+    else if (star) { p = star + 1; s = ++ss; }
+    else return false;
+  }
+  while (*p == '*') p++;
+  return !*p;
+}
+
+static bool matches(const Rules& r, const char* d, size_t ld) {
+  for (auto& a : r.dom) if (suffixMatch(d, ld, a.c_str())) return true;
+  for (auto& a : r.pat) if (glob(a.c_str(), d)) return true;
+  return false;
+}
+
+static String cleanRule(String l) {
+  int c = l.indexOf('#');
+  if (c >= 0) l = l.substring(0, c);
+  l.trim();
+  l.toLowerCase();
+  if (l.startsWith("*.") && l.indexOf('*', 1) < 0) l = l.substring(2);  // *.ads.com = ads.com and its subdomains
+  return l;
+}
+
+static void loadRules(const char* path, Rules& out) {
+  String t = readFile(path);
+  Rules v;
   int start = 0;
   while (start < (int)t.length()) {
     int e = t.indexOf('\n', start);
     if (e < 0) e = t.length();
-    String l = t.substring(start, e);
+    String l = cleanRule(t.substring(start, e));
     start = e + 1;
-    int c = l.indexOf('#');
-    if (c >= 0) l = l.substring(0, c);
-    l.trim();
-    l.toLowerCase();
-    if (l.startsWith("*.")) l = l.substring(2);
-    if (l.length()) v.push_back(l);
+    if (!l.length()) continue;
+    if (l.indexOf('*') >= 0) v.pat.push_back(l);
+    else v.dom.push_back(l);
   }
   xSemaphoreTake(mtx, portMAX_DELAY);
-  s_allow.swap(v);
+  out.dom.swap(v.dom);
+  out.pat.swap(v.pat);
   s_gen++;
   xSemaphoreGive(mtx);
 }
@@ -124,7 +153,8 @@ bool begin() {
   if (!LittleFS.exists("/bl")) LittleFS.mkdir("/bl");
   if (!LittleFS.exists(LISTS_PATH)) writeFile(LISTS_PATH, DEFAULT_LISTS);
   if (!LittleFS.exists(ALLOW_PATH)) writeFile(ALLOW_PATH, DEFAULT_ALLOW);
-  loadAllow();
+  loadRules(ALLOW_PATH, s_allow);
+  loadRules(DENY_PATH, s_deny);
   scanBuckets();
   Preferences p;
   p.begin("bl", false);
@@ -176,10 +206,9 @@ bool isBlocked(const char* d) {
   bool blk = false;
   xSemaphoreTake(mtx, portMAX_DELAY);
   uint32_t gen = s_gen;
-  bool allowed = false;
-  for (auto& a : s_allow)
-    if (suffixMatch(d, ld, a.c_str())) { allowed = true; break; }
-  if (!allowed) {
+  bool allowed = matches(s_allow, d, ld);
+  if (!allowed) blk = matches(s_deny, d, ld);
+  if (!allowed && !blk) {
     for (auto s : BUILTIN_BLOCK)
       if (suffixMatch(d, ld, s)) { blk = true; break; }
     if (!blk && s_ready) {
@@ -529,7 +558,44 @@ bool saveLists(const String& t) { return writeFile(LISTS_PATH, t); }
 String allowText() { return readFile(ALLOW_PATH); }
 bool saveAllow(const String& t) {
   bool ok = writeFile(ALLOW_PATH, t);
-  loadAllow();
+  loadRules(ALLOW_PATH, s_allow);
   return ok;
+}
+String denyText() { return readFile(DENY_PATH); }
+bool saveDeny(const String& t) {
+  bool ok = writeFile(DENY_PATH, t);
+  loadRules(DENY_PATH, s_deny);
+  return ok;
+}
+
+// removes the lines equal to rule (ignoring comments, case and spaces)
+static String withoutRule(const String& t, const String& rule) {
+  String out;
+  int start = 0;
+  while (start < (int)t.length()) {
+    int e = t.indexOf('\n', start);
+    if (e < 0) e = t.length();
+    String l = t.substring(start, e);
+    start = e + 1;
+    if (cleanRule(l) != rule) out += l + "\n";
+  }
+  return out;
+}
+
+bool addRule(bool allow, const String& domain) {
+  String r = cleanRule(domain);
+  if (r.length() < 2 || r.length() > 120 || r.indexOf(' ') >= 0) return false;
+  String mine = allow ? allowText() : denyText(), other = allow ? denyText() : allowText();
+  String o2 = withoutRule(other, r);
+  if (o2 != other) { if (allow) saveDeny(o2); else saveAllow(o2); }
+  mine = withoutRule(mine, r);
+  if (mine.length() && !mine.endsWith("\n")) mine += "\n";
+  mine += r + "\n";
+  return allow ? saveAllow(mine) : saveDeny(mine);
+}
+
+int ruleCount(bool allow) {
+  const Rules& r = allow ? s_allow : s_deny;
+  return r.dom.size() + r.pat.size();
 }
 }  // namespace BL

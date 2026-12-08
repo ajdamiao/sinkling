@@ -1,11 +1,13 @@
-// Normal mode: the dashboard page and its JSON API.
+// Normal mode: the dashboard page and its JSON API. Everything except the login needs a session.
 #include <WiFi.h>
+#include <LittleFS.h>
 #include "net/web.h"
 #include "net/web_common.h"
 #include "net/web_assets.h"
 #include "net/names.h"
 #include "net/wifi.h"
 #include "core/app.h"
+#include "core/auth.h"
 #include "core/config.h"
 #include "core/i18n.h"
 #include "core/state.h"
@@ -13,11 +15,33 @@
 #include "device/board.h"
 #include "dns/blocklist.h"
 #include "dns/dnsproxy.h"
+#include "dns/local.h"
 #include "pet/pet.h"
 
 namespace Web {
 
 static void ok() { server().send(200, "text/plain", "ok"); }
+
+// registers a route that needs a signed-in session
+static void on(const char* uri, HTTPMethod m, std::function<void()> h) {
+  server().on(uri, m, [h] {
+    if (!authed()) { server().send(401, "text/plain", "login"); return; }
+    h();
+  });
+}
+
+static String readFs(const char* path) {
+  File f = LittleFS.open(path, "r");
+  if (!f) return String();
+  String s = f.readString();
+  f.close();
+  return s;
+}
+
+static void writeFs(const char* path, const String& t) {
+  File f = LittleFS.open(path, "w");
+  if (f) { f.print(t); f.close(); }
+}
 
 // GET /api/stats: everything the dashboard shows, refreshed every 2 s
 static void apiStats() {
@@ -26,8 +50,11 @@ static void apiStats() {
   char last[60];
   St::lastBlocked(last, sizeof(last));
   String j;
-  j.reserve(5200);
+  j.reserve(5600);
   j += "{\"en\":"; j += St::enabled ? 1 : 0;
+  j += ",\"pu\":" + String(App::pauseLeft());
+  j += ",\"ch\":" + String(DNSP::cacheHits()) + ",\"ce\":" + String(DNSP::cacheEntries()) + ",\"fw\":" + String(DNSP::forwarded());
+  j += ",\"pd\":"; j += Auth::isDefault() ? 1 : 0;
   j += ",\"ip\":\"" + WiFi.localIP().toString() + "\"";
   j += ",\"q\":" + String(App::totalQ()) + ",\"b\":" + String(App::totalB());
   j += ",\"sq\":" + String(St::sessQ) + ",\"sb\":" + String(St::sessB);
@@ -95,6 +122,120 @@ static void apiPet() {
   web.send(200, "text/plain", Pet::name());
 }
 
+// GET /api/devices: [ip, name, queries, blocked, filtering off] for the devices seen since boot
+static void apiDevices() {
+  static ClientStat c[CLIENTS_N];
+  int n = St::topClients(c, CLIENTS_N);
+  String j = "[";
+  for (int i = 0; i < n; i++) {
+    if (i) j += ",";
+    j += "[\"" + IPAddress(c[i].ip).toString() + "\",\"" + jsonEsc(Names::get(c[i].ip)) + "\"," + String(c[i].q) + "," +
+         String(c[i].b) + "," + (DNSP::bypassed(c[i].ip) ? "1" : "0") + "]";
+  }
+  j += "]";
+  server().send(200, "application/json", j);
+}
+
+// GET /api/history: last 30 days, one [queries, blocked] pair per day (oldest first)
+static void apiHistory() {
+  static uint32_t q[DAYS], b[DAYS];
+  bool ok = St::daily(q, b);
+  String j = "{\"ok\":" + String(ok ? 1 : 0) + ",\"d\":[";
+  for (int i = 0; i < DAYS; i++) { if (i) j += ","; j += "[" + String(q[i]) + "," + String(b[i]) + "]"; }
+  j += "]}";
+  server().send(200, "application/json", j);
+}
+
+// POST /api/bypass ip=<ip>&on=1|0: turn filtering off (on=1) or back on for one device
+static void apiBypass() {
+  IPAddress a;
+  if (!a.fromString(server().arg("ip"))) { server().send(400, "text/plain", "Invalid IP"); return; }
+  String ip = a.toString(), cur = App::prefs.getString("byp", ""), out;
+  int start = 0;
+  while (start < (int)cur.length()) {
+    int e = cur.indexOf(',', start);
+    if (e < 0) e = cur.length();
+    String s = cur.substring(start, e);
+    start = e + 1;
+    if (s.length() && s != ip) out += s + ",";
+  }
+  if (server().arg("on") == "1") out += ip + ",";
+  if (out.endsWith(",")) out.remove(out.length() - 1);
+  App::prefs.putString("byp", out);
+  DNSP::setBypass(out);
+  ok();
+}
+
+// GET /api/backup: settings and rules as a text file (no Wi-Fi or password)
+static void apiBackup() {
+  String t = "# Sinkling backup\n# Restore it in Settings > Backup.\n[settings]\n";
+  t += "dns1=" + App::prefs.getString("dns1", DEFAULT_DNS1) + "\n";
+  t += "dns2=" + App::prefs.getString("dns2", DEFAULT_DNS2) + "\n";
+  t += "autoupdate=" + String(App::autoUpdateDays()) + "\n";
+  t += "lang=" + String(I18n::code()) + "\n";
+  t += "bypass=" + App::prefs.getString("byp", "") + "\n";
+  auto sect = [&](const char* name, const String& body) {
+    t += "[" + String(name) + "]\n" + body;
+    if (body.length() && !body.endsWith("\n")) t += "\n";
+  };
+  sect("allow", BL::allowText());
+  sect("block", BL::denyText());
+  sect("local", Local::text());
+  sect("names", readFs("/names.txt"));
+  sect("lists", BL::listsText());
+  server().sendHeader("Content-Disposition", "attachment; filename=sinkling-backup.txt");
+  server().send(200, "text/plain", t);
+}
+
+// POST /api/restore t=<backup text>: applies every section found, then restarts
+static void apiRestore() {
+  String t = server().arg("t");
+  if (!t.startsWith("# Sinkling backup")) { server().send(400, "text/plain", "Not a Sinkling backup"); return; }
+  String sec, body;
+  auto apply = [&]() {
+    if (sec == "settings") {
+      int start = 0;
+      while (start < (int)body.length()) {
+        int e = body.indexOf('\n', start);
+        if (e < 0) e = body.length();
+        String l = body.substring(start, e);
+        start = e + 1;
+        int eq = l.indexOf('=');
+        if (eq < 0) continue;
+        String k = l.substring(0, eq), v = l.substring(eq + 1);
+        v.trim();
+        IPAddress a;
+        if ((k == "dns1" || k == "dns2") && (a.fromString(v) || (k == "dns2" && !v.length()))) App::prefs.putString(k.c_str(), v);
+        else if (k == "autoupdate") App::setAutoUpdateDays(v.toInt());
+        else if (k == "lang") App::setLanguage(I18n::parse(v));
+        else if (k == "bypass") App::prefs.putString("byp", v);
+      }
+    } else if (sec == "allow") BL::saveAllow(body);
+    else if (sec == "block") BL::saveDeny(body);
+    else if (sec == "local") Local::save(body);
+    else if (sec == "names") writeFs("/names.txt", body);
+    else if (sec == "lists") BL::saveLists(body);
+  };
+  int start = 0;
+  while (start < (int)t.length()) {
+    int e = t.indexOf('\n', start);
+    if (e < 0) e = t.length();
+    String l = t.substring(start, e);
+    start = e + 1;
+    l.replace("\r", "");
+    if (l.startsWith("[") && l.endsWith("]")) {
+      apply();
+      sec = l.substring(1, l.length() - 1);
+      body = "";
+    } else if (sec.length() && !(sec == "settings" && l.startsWith("#"))) {
+      body += l + "\n";
+    }
+  }
+  apply();
+  ok();
+  App::restart();
+}
+
 static void apiLists() {
   String j = "{\"text\":\"" + jsonEsc(BL::listsText()) + "\",\"st\":[";
   bool first = true;
@@ -121,34 +262,86 @@ static void apiSetDns() {
   ok();
 }
 
+static void apiLogin() {
+  WebServer& web = server();
+  if (!Auth::check(web.arg("p"))) {
+    delay(300);  // slows down guessing
+    web.send(403, "text/plain", String(Auth::lockedFor()));
+    return;
+  }
+  web.sendHeader("Set-Cookie", "sk=" + Auth::newSession() + "; Path=/; Max-Age=2592000; HttpOnly; SameSite=Strict");
+  ok();
+}
+
+static void apiPassword() {
+  WebServer& web = server();
+  if (!Auth::check(web.arg("old"))) { web.send(403, "text/plain", String(Auth::lockedFor())); return; }
+  if (!Auth::setPassword(web.arg("new"))) { web.send(400, "text/plain", "Use 4 to 64 characters"); return; }
+  ok();
+}
+
 void beginDashboard() {
   WebServer& web = server();
   beginCommon();
-  web.on("/", HTTP_GET, [] { server().send_P(200, "text/html", DASH_HTML); });
-  web.on("/api/stats", HTTP_GET, apiStats);
-  web.on("/api/toggle", HTTP_POST, [] { App::toggleBlock(); ok(); });
-  web.on("/api/update", HTTP_POST, [] { if (!BL::updating()) App::wantUpdate = true; ok(); });
-  web.on("/api/lists", HTTP_GET, apiLists);
-  web.on("/api/lists", HTTP_POST, [] { BL::saveLists(server().arg("t")); App::listCnt = BL::listCount(); ok(); });
-  web.on("/api/allow", HTTP_GET, [] { server().send(200, "text/plain", BL::allowText()); });
-  web.on("/api/allow", HTTP_POST, [] { BL::saveAllow(server().arg("t")); ok(); });
-  web.on("/api/dns", HTTP_GET, [] {
-    server().send(200, "application/json", "{\"d1\":\"" + App::prefs.getString("dns1", DEFAULT_DNS1) + "\",\"d2\":\"" +
-                                               App::prefs.getString("dns2", DEFAULT_DNS2) + "\"}");
+  web.on("/", HTTP_GET, [] {
+    if (authed()) sendAsset("text/html", DASH_HTML, DASH_HTML_LEN);
+    else sendAsset("text/html", LOGIN_HTML, LOGIN_HTML_LEN);
   });
-  web.on("/api/dns", HTTP_POST, apiSetDns);
-  web.on("/api/pet", HTTP_POST, apiPet);
-  web.on("/api/name", HTTP_POST, [] {
+  web.on("/api/auth", HTTP_GET, [] {
+    server().send(200, "application/json", "{\"def\":" + String(Auth::isDefault() ? 1 : 0) + ",\"lock\":" + String(Auth::lockedFor()) + "}");
+  });
+  web.on("/api/login", HTTP_POST, apiLogin);
+  on("/api/logout", HTTP_POST, [] {
+    Auth::endSession(sessionToken());
+    server().sendHeader("Set-Cookie", "sk=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict");
+    ok();
+  });
+  on("/api/password", HTTP_POST, apiPassword);
+  on("/api/stats", HTTP_GET, apiStats);
+  on("/api/devices", HTTP_GET, apiDevices);
+  on("/api/history", HTTP_GET, apiHistory);
+  // m=<minutes>: pause for a while (0 or missing = until resumed)
+  on("/api/toggle", HTTP_POST, [] {
+    if (St::enabled) App::pause(server().arg("m").toInt());
+    else App::resume();
+    ok();
+  });
+  on("/api/update", HTTP_POST, [] { if (!BL::updating()) App::wantUpdate = true; ok(); });
+  on("/api/autoupdate", HTTP_POST, [] { App::setAutoUpdateDays(constrain(server().arg("d").toInt(), 0, 90)); ok(); });
+  on("/api/lists", HTTP_GET, apiLists);
+  on("/api/lists", HTTP_POST, [] { BL::saveLists(server().arg("t")); App::listCnt = BL::listCount(); ok(); });
+  on("/api/allow", HTTP_GET, [] { server().send(200, "text/plain", BL::allowText()); });
+  on("/api/allow", HTTP_POST, [] { BL::saveAllow(server().arg("t")); ok(); });
+  on("/api/block", HTTP_GET, [] { server().send(200, "text/plain", BL::denyText()); });
+  on("/api/block", HTTP_POST, [] { BL::saveDeny(server().arg("t")); ok(); });
+  // a=allow|block d=<domain>: one-click rule from the query log
+  on("/api/rule", HTTP_POST, [] {
+    if (!BL::addRule(server().arg("a") == "allow", server().arg("d"))) { server().send(400, "text/plain", "Invalid domain"); return; }
+    ok();
+  });
+  on("/api/local", HTTP_GET, [] { server().send(200, "text/plain", Local::text()); });
+  on("/api/local", HTTP_POST, [] { Local::save(server().arg("t")); ok(); });
+  on("/api/bypass", HTTP_POST, apiBypass);
+  on("/api/backup", HTTP_GET, apiBackup);
+  on("/api/restore", HTTP_POST, apiRestore);
+  on("/api/dns", HTTP_GET, [] {
+    server().send(200, "application/json", "{\"d1\":\"" + App::prefs.getString("dns1", DEFAULT_DNS1) + "\",\"d2\":\"" +
+                                               App::prefs.getString("dns2", DEFAULT_DNS2) + "\",\"aud\":" + String(App::autoUpdateDays()) + "}");
+  });
+  on("/api/dns", HTTP_POST, apiSetDns);
+  on("/api/pet", HTTP_POST, apiPet);
+  on("/api/name", HTTP_POST, [] {
     IPAddress a;
     if (!a.fromString(server().arg("ip"))) { server().send(400, "text/plain", "Invalid IP"); return; }
     Names::setManual((uint32_t)a, server().arg("n"));
     ok();
   });
-  web.on("/api/reboot", HTTP_POST, [] { ok(); App::restart(); });
-  web.on("/api/reset", HTTP_POST, [] { ok(); App::forgetWifi(); });
-  web.on("/api/clearstats", HTTP_POST, [] {
+  on("/api/reboot", HTTP_POST, [] { ok(); App::restart(); });
+  on("/api/reset", HTTP_POST, [] { ok(); App::forgetWifi(); });
+  on("/api/clearstats", HTTP_POST, [] {
     St::baseQ = St::baseB = 0;
     St::sessQ = St::sessB = 0;
+    St::setDaily(Daily{});
     App::saveStats(true);
     ok();
   });

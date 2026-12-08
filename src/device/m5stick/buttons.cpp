@@ -25,7 +25,7 @@ void handle() {
   }
   if (M5.BtnB.pressedFor(5000)) {
     UI::overlayForgot();
-    App::forgetWifi();
+    App::forgetWifi(true);
   }
   if (M5.BtnA.pressedFor(5000)) {
     App::saveStats(true);

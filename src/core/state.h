@@ -14,6 +14,19 @@ struct LogEntry {
 #define TOP_N 48
 #define HOURS 24
 
+#define DAYS 30
+#define CLIENTS_N 32
+
+struct ClientStat {
+  uint32_t ip, q, b;
+};
+
+// last 30 days, saved to flash (NVS) with the totals
+struct Daily {
+  uint32_t key;        // day number of the newest slot (days since 1970, local time)
+  uint32_t q[DAYS], b[DAYS];
+};
+
 struct TopEntry {
   char     d[48];
   uint32_t n;
@@ -34,4 +47,10 @@ int  snapshot(LogEntry* out, int max, bool onlyBlocked);
 void hourly(uint32_t* q, uint32_t* b);
 // most blocked (sorted, highest first)
 int  topBlocked(TopEntry* out, int max);
+// devices that sent the most queries since boot (sorted, highest first)
+int  topClients(ClientStat* out, int max);
+// last 30 days (oldest -> today); false while the clock is not set
+bool daily(uint32_t* q, uint32_t* b);
+void getDaily(Daily& out);
+void setDaily(const Daily& in);
 }
