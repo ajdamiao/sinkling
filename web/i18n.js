@@ -130,6 +130,21 @@ const D={
 'Forgot it? Hold the device\'s Wi-Fi reset button for 5 seconds (B on the M5StickC Plus, BOOT on other boards). Wi-Fi and the password go back to setup.':['Esqueceu? Segure por 5 segundos o botão de resetar o Wi-Fi do aparelho (B no M5StickC Plus, BOOT nas outras placas). O Wi-Fi e a senha voltam para a configuração inicial.','忘记了？按住设备的 Wi-Fi 重置键 5 秒（M5StickC Plus 上是 B 键，其他开发板上是 BOOT 键）。Wi-Fi 和密码会恢复到初始设置。'],
 'Too many attempts. Try again in':['Muitas tentativas. Tente de novo em','尝试次数过多。请在以下时间后重试：'],
 'Wrong password':['Senha incorreta','密码错误'],
+'Block sites':['Bloquear sites','屏蔽网站'],
+'Block a site':['Bloquear um site','屏蔽网站'],
+'Blocks it on every device on your network, subdomains included. Paste a link or type the address.':['Bloqueia em todos os aparelhos da sua rede, incluindo os subdomínios. Cole um link ou digite o endereço.','在你网络中的所有设备上屏蔽，包括子域名。粘贴链接或输入地址。'],
+'e.g. tiktok.com':['ex.: tiktok.com','例如 tiktok.com'],
+'Site to block':['Site para bloquear','要屏蔽的网站'],
+'Popular sites':['Sites populares','热门网站'],
+'One click blocks the site and the app, with every domain they use.':['Um clique bloqueia o site e o app, com todos os domínios que eles usam.','一键屏蔽网站和应用及其使用的所有域名。'],
+'Blocked sites':['Sites bloqueados','已屏蔽的网站'],
+'A device may keep using a site for a few minutes until its own cache expires. Browsers with Secure DNS turned on skip Sinkling.':['Um aparelho pode continuar abrindo o site por alguns minutos, até o cache dele expirar. Navegadores com DNS seguro ligado passam por fora do Sinkling.','设备可能在几分钟内仍能访问该网站，直到其自身缓存过期。开启安全 DNS 的浏览器会绕过 Sinkling。'],
+'domains':['domínios','个域名'],
+'Unblock':['Desbloquear','解除屏蔽'],
+'No sites blocked yet':['Nenhum site bloqueado ainda','尚未屏蔽任何网站'],
+'Type an address like tiktok.com':['Digite um endereço como tiktok.com','请输入类似 tiktok.com 的地址'],
+'Site blocked':['Bloqueado','已屏蔽'],
+'Not blocked':['Liberado','未屏蔽'],
 };
 const LV={en:['Hatchling','Muncher','Hunter','Guardian','Legend','Black hole'],pt:['Filhote','Comilão','Caçador','Guardião','Lenda','Buraco negro'],zh:['幼崽','吃货','猎手','守护者','传奇','黑洞']};
 const MN={en:['Shield','Blob','Robot','Cat','Bear','Bunny','Frog','Octopus','Alien','Cloud','Drop','Retro TV'],pt:['Escudo','Bolha','Robô','Gato','Urso','Coelho','Sapo','Polvo','Alien','Nuvem','Gota','TV retrô'],zh:['盾牌','泡泡','机器人','猫咪','小熊','兔子','青蛙','章鱼','外星人','云朵','水滴','复古电视']};

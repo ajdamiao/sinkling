@@ -5,7 +5,7 @@
 <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><!--#include partials/github-button.html--><span class=pill id=pill><i></i><span id=pt>…</span></span><div class=pmenu><button class=pri id=tg onclick=tog() aria-haspopup=true aria-expanded=false>…</button>
 <div class=menu id=pmenu hidden><button onclick=pause(5)>5 minutes</button><button onclick=pause(30)>30 minutes</button><button onclick=pause(60)>1 hour</button><button onclick=pause(0)>Until I resume</button></div></div></div></header>
 <div class="card warnc" id=pwwarn style="display:none;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between"><span>You are using the default password. Anyone on your network can open this dashboard.</span><button onclick="go('cfg');$('po').focus()">Change password</button></div>
-<nav aria-label="Sections"><button data-t=dash class=on>Dashboard</button><button data-t=log>Log</button><button data-t=devs>Devices</button><button data-t=lists>Lists</button><button data-t=allow>Domains</button><button data-t=cfg>Settings</button></nav>
+<nav aria-label="Sections"><button data-t=dash class=on>Dashboard</button><button data-t=log>Log</button><button data-t=devs>Devices</button><button data-t=sites>Block sites</button><button data-t=lists>Lists</button><button data-t=allow>Domains</button><button data-t=cfg>Settings</button></nav>
 
 <div id=dash class=tab style="display:flex;flex-direction:column;gap:12px">
 <section class=grid>
@@ -47,6 +47,13 @@
 <textarea id=lt aria-label="Blocklist URLs"></textarea>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class=pri onclick=saveL(0)>Save</button><button onclick=saveL(1)>Save and download on the M5</button></div></section>
 <section class=card><div class=tbl><table><thead><tr><th>List</th><th>Status</th><th style="text-align:right">Domains</th></tr></thead><tbody id=ls></tbody></table></div></section></div>
+
+<div id=sites class=tab style="display:none;flex-direction:column;gap:12px">
+<section class=card><h2>Block a site</h2><p class=muted style="margin:0">Blocks it on every device on your network, subdomains included. Paste a link or type the address.</p>
+<form onsubmit="return addSite(event)" style="display:flex;gap:8px;flex-wrap:wrap"><input id=sin placeholder="e.g. tiktok.com" aria-label="Site to block" style="flex:1 1 260px;min-width:0" autocomplete=off><button class=pri type=submit>Block</button></form></section>
+<section class=card><h2>Popular sites</h2><p class=muted style="margin:0">One click blocks the site and the app, with every domain they use.</p><div class=sgrid id=pop></div></section>
+<section class=card><h2>Blocked sites</h2><div id=sl style="display:flex;flex-direction:column"></div>
+<p class=muted style="margin:0;font-size:13px">A device may keep using a site for a few minutes until its own cache expires. Browsers with Secure DNS turned on skip Sinkling.</p></section></div>
 
 <div id=allow class=tab style="display:none;flex-direction:column;gap:12px"><div class=row>
 <section class="card side"><h2>Blocked domains</h2><p class=muted style="margin:0">One per line. Blocks the domain and its subdomains. Use * as a wildcard: <span class=mono>ads.*</span>, <span class=mono>*tracker*</span>.</p>
@@ -117,7 +124,7 @@ function mdls(){$('mdls').innerHTML=B.map((_,i)=>`<button type=button class="mdl
 document.querySelectorAll('#mdls canvas').forEach((c,i)=>pet(c,i))}
 function go(n){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.t==n));
 document.querySelectorAll('.tab').forEach(x=>x.style.display=x.id==n?'flex':'none');
-if(n=='lists')loadL();if(n=='allow')loadA();if(n=='devs')loadV();if(n=='cfg'){loadD();mdls()}}
+if(n=='lists')loadL();if(n=='allow')loadA();if(n=='devs')loadV();if(n=='sites')loadS();if(n=='cfg'){loadD();mdls()}}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
 function act(e){return e[0]=='(root)'?'':`<td style="text-align:right"><button class=sm onclick="rule('${e[1]?'allow':'block'}','${esc(e[0])}')">${t(e[1]?'Allow':'Block')}</button></td>`}
 function row(e,age){return `<tr><td class=d>${esc(e[0])}</td><td class=muted>${T[e[3]]||e[3]}</td><td><button class="nm${e[5]?'':' no'}" onclick="ren('${e[2]}','${esc(e[5]).replace(/'/g,'')}')" title="${t('Click to name it')}">${e[5]?esc(e[5]):t('name it')}</button></td><td class="muted d">${e[2]}</td><td style="${age?'':'text-align:right;'}color:${e[1]?AC:'#8B9099'};font-weight:500">${e[1]?t('Blocked'):t('Allowed')}</td>${age?`<td class=muted style="text-align:right">${ago(e[4])}</td>`+act(e):''}</tr>`}
@@ -161,6 +168,28 @@ function rule(a,d){if(confirm(t(a=='allow'?'Always allow':'Always block')+' '+d+
 async function loadV(){const d=await(await get('/api/devices')).json();
 $('dv').innerHTML=d.map(c=>`<tr><td><button class="nm${c[1]?'':' no'}" onclick="ren('${c[0]}','${esc(c[1]).replace(/'/g,'')}');setTimeout(loadV,500)">${c[1]?esc(c[1]):t('name it')}</button></td><td class="muted d">${c[0]}</td><td class=muted style="text-align:right">${N(c[2])}</td><td style="text-align:right;color:${AC}">${N(c[3])}</td><td class=muted style="text-align:right">${F(c[2]?100*c[3]/c[2]:0,1)}%</td><td style="text-align:right"><button class="sm${c[4]?' warn':''}" onclick="byp('${c[0]}',${c[4]?0:1})" aria-pressed=${!c[4]}>${t(c[4]?'Off':'On')}</button></td></tr>`).join('')||`<tr><td class=muted>${t('no queries yet')}</td></tr>`}
 function byp(ip,on){if(on&&!confirm(t('Turn filtering off for')+' '+ip+'? '+t('Ads will show on this device.')))return;post('/api/bypass',{ip,on}).then(loadV)}
+// Block sites tab: edits the same rules as Domains > Blocked domains
+const POP=[['YouTube','youtube.com youtu.be googlevideo.com ytimg.com youtubei.googleapis.com youtube-nocookie.com'],
+['TikTok','tiktok.com tiktokv.com tiktokcdn.com tiktokcdn-us.com byteoversea.com ibytedtos.com musical.ly'],
+['Instagram','instagram.com cdninstagram.com ig.me'],['Facebook','facebook.com fb.com fb.me facebook.net messenger.com'],
+['WhatsApp','whatsapp.com whatsapp.net wa.me'],['X / Twitter','twitter.com x.com twimg.com t.co'],
+['Netflix','netflix.com nflxvideo.net nflximg.net nflxext.com nflxso.net'],['Twitch','twitch.tv ttvnw.net jtvnw.net'],
+['Discord','discord.com discord.gg discordapp.com discordapp.net discord.media'],['Reddit','reddit.com redd.it redditmedia.com redditstatic.com'],
+['Roblox','roblox.com rbxcdn.com'],['Pinterest','pinterest.com pinimg.com']].map(x=>[x[0],x[1].split(' ')]);
+let SL=[];
+const clean=v=>v.trim().toLowerCase().replace(/^[a-z]+:\/\//,'').replace(/[\/?#:].*$/,'').replace(/^www\./,'').replace(/\.$/,'');
+const rules=()=>SL.map(l=>l.replace(/#.*/,'').trim().toLowerCase()).filter(Boolean);
+async function loadS(){SL=(await(await get('/api/block')).text()).split('\n');drawS()}
+function saveS(){return post('/api/block',{t:SL.filter((l,i)=>l.trim()||i<SL.length-1).join('\n').replace(/\n*$/,'\n')}).then(drawS)}
+function drawS(){const r=new Set(rules()),inPop=new Set(POP.flatMap(p=>p[1]));
+$('pop').innerHTML=POP.map((p,i)=>{const on=p[1].every(d=>r.has(d));return `<button class="site${on?' on':''}" onclick="togPop(${i})" aria-pressed=${on}><b>${esc(p[0])}</b><span>${on?t('Site blocked').replace('Site blocked','Blocked'):t('Not blocked')}</span></button>`}).join('');
+const own=[...r].filter(d=>!inPop.has(d)),pops=POP.filter(p=>p[1].every(d=>r.has(d)));
+$('sl').innerHTML=pops.map(p=>`<div class=srow><span><b>${esc(p[0])}</b> <span class="muted mono">${p[1].length} ${t('domains')}</span></span><button class=sm onclick="togPop(${POP.indexOf(p)})">${t('Unblock')}</button></div>`).join('')+
+own.map(d=>`<div class=srow><span class=mono>${esc(d)}</span><button class=sm onclick="delSite('${esc(d)}')">${t('Unblock')}</button></div>`).join('')||`<span class=muted>${t('No sites blocked yet')}</span>`}
+function addSite(e){e.preventDefault();const d=clean($('sin').value);if(!/^[a-z0-9*][a-z0-9.*_-]*\.[a-z0-9*-]+$/.test(d)){alert(t('Type an address like tiktok.com'));return false}
+if(!rules().includes(d))SL.push(d);$('sin').value='';saveS();return false}
+function delSite(d){SL=SL.filter(l=>l.replace(/#.*/,'').trim().toLowerCase()!=d);saveS()}
+function togPop(i){const p=POP[i][1],r=new Set(rules());if(p.every(d=>r.has(d)))SL=SL.filter(l=>!p.includes(l.replace(/#.*/,'').trim().toLowerCase()));else p.forEach(d=>{if(!r.has(d))SL.push(d)});saveS()}
 function spw(e){e.preventDefault();if($('pn1').value!=$('pn2').value){alert(t('The new passwords do not match'));return false}
 post('/api/password',{old:$('po').value,new:$('pn1').value}).then(async r=>{if(r.ok){alert(t('Password changed'));['po','pn1','pn2'].forEach(i=>$(i).value='');st()}else alert(r.status==403?t('Wrong current password'):t('Use 4 to 64 characters'))});return false}
 function restore(i){const f=i.files[0];if(!f)return;f.text().then(x=>{if(!confirm(t('Restore this backup? Rules and settings are replaced and the device restarts.')))return;

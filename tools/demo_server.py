@@ -19,7 +19,7 @@ WEB = ROOT / "web"
 
 # Rendered on every request, so edits in web/ show up on reload.
 PAGES = {"/": "dashboard.html", "/login": "login.html", "/setup": "portal.html", "/style.css": "style.css", "/i18n.js": "i18n.js"}
-TEXT = {"allow": "", "block": "# examples\nads.example.com\n*tracker*\n", "local": "192.168.0.50 nas.home\n"}
+TEXT = {"allow": "", "block": "# examples\nads.example.com\n*tracker*\ntiktok.com\ntiktokv.com\ntiktokcdn.com\ntiktokcdn-us.com\nbyteoversea.com\nibytedtos.com\nmusical.ly\n", "local": "192.168.0.50 nas.home\n"}
 DEVICES = [["192.168.0.23", "iPhone", 4210, 1032, 0], ["192.168.0.31", "Laptop", 3120, 588, 0],
            ["192.168.0.40", "Living-room-TV", 1890, 211, 0], ["192.168.0.57", "", 640, 46, 1]]
 LANG = {"l": "en"}
@@ -97,6 +97,10 @@ class H(BaseHTTPRequestHandler):
         body = self.rfile.read(n).decode() if n else ""
         if self.path.startswith("/api/lang") and body.startswith("l="):
             LANG["l"] = body[2:4]
+        name = self.path[5:].split("?")[0]
+        if name in TEXT:
+            from urllib.parse import parse_qs
+            TEXT[name] = parse_qs(body, keep_blank_values=True).get("t", [""])[0]
         self._send(200, "ok", "text/plain")
 
     def log_message(self, *a):
