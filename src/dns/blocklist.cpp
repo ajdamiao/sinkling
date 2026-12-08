@@ -12,6 +12,7 @@
 #include <unistd.h>
 #include <errno.h>
 #include "dns/default_lists.h"
+#include "dns/rules.h"
 #include "core/i18n.h"
 
 namespace BL {
@@ -33,9 +34,7 @@ static volatile bool            s_updating = false;
 static uint32_t                 s_count    = 0;
 static uint32_t                 s_lastUpd  = 0;
 static uint32_t                 s_bucketN[NB];
-// user rules: plain domains (match the domain and its subdomains) and patterns with '*'
-struct Rules { std::vector<String> dom, pat; };
-static Rules                    s_allow, s_deny;
+static Rules                    s_allow, s_deny;  // user rules (see dns/rules.h)
 static std::vector<ListStatus>  s_status;
 static ProgressCb               s_cb = nullptr;
 
@@ -54,13 +53,6 @@ static inline int      bucketOf(uint64_t h) { return (int)(h >> 58); }
 static inline uint32_t valOf(uint64_t h)    { return (uint32_t)(h ^ (h >> 29)); }
 static inline void     bpath(char* o, int b) { snprintf(o, 12, "/bl/%02x", b); }
 
-static bool suffixMatch(const char* d, size_t ld, const char* s) {
-  size_t ls = strlen(s);
-  if (ls == 0 || ls > ld) return false;
-  if (memcmp(d + ld - ls, s, ls) != 0) return false;
-  return ld == ls || d[ld - ls - 1] == '.';
-}
-
 static String readFile(const char* p) {
   File f = LittleFS.open(p, "r");
   if (!f) return String();
@@ -76,34 +68,6 @@ static bool writeFile(const char* p, const String& s) {
   return true;
 }
 
-// '*' matches any run of characters (ads.*, *tracker*, *.doubleclick.net)
-static bool glob(const char* p, const char* s) {
-  const char *star = nullptr, *ss = nullptr;
-  while (*s) {
-    if (*p == '*') { star = p++; ss = s; }
-    else if (*p == *s) { p++; s++; }
-    else if (star) { p = star + 1; s = ++ss; }
-    else return false;
-  }
-  while (*p == '*') p++;
-  return !*p;
-}
-
-static bool matches(const Rules& r, const char* d, size_t ld) {
-  for (auto& a : r.dom) if (suffixMatch(d, ld, a.c_str())) return true;
-  for (auto& a : r.pat) if (glob(a.c_str(), d)) return true;
-  return false;
-}
-
-static String cleanRule(String l) {
-  int c = l.indexOf('#');
-  if (c >= 0) l = l.substring(0, c);
-  l.trim();
-  l.toLowerCase();
-  if (l.startsWith("*.") && l.indexOf('*', 1) < 0) l = l.substring(2);  // *.ads.com = ads.com and its subdomains
-  return l;
-}
-
 static void loadRules(const char* path, Rules& out) {
   String t = readFile(path);
   Rules v;
@@ -111,11 +75,8 @@ static void loadRules(const char* path, Rules& out) {
   while (start < (int)t.length()) {
     int e = t.indexOf('\n', start);
     if (e < 0) e = t.length();
-    String l = cleanRule(t.substring(start, e));
+    addRule(v, t.substring(start, e));
     start = e + 1;
-    if (!l.length()) continue;
-    if (l.indexOf('*') >= 0) v.pat.push_back(l);
-    else v.dom.push_back(l);
   }
   xSemaphoreTake(mtx, portMAX_DELAY);
   out.dom.swap(v.dom);
@@ -206,8 +167,8 @@ bool isBlocked(const char* d) {
   bool blk = false;
   xSemaphoreTake(mtx, portMAX_DELAY);
   uint32_t gen = s_gen;
-  bool allowed = matches(s_allow, d, ld);
-  if (!allowed) blk = matches(s_deny, d, ld);
+  bool allowed = rulesMatch(s_allow, d, ld);
+  if (!allowed) blk = rulesMatch(s_deny, d, ld);
   if (!allowed && !blk) {
     for (auto s : BUILTIN_BLOCK)
       if (suffixMatch(d, ld, s)) { blk = true; break; }
@@ -582,7 +543,7 @@ static String withoutRule(const String& t, const String& rule) {
   return out;
 }
 
-bool addRule(bool allow, const String& domain) {
+bool addUserRule(bool allow, const String& domain) {
   String r = cleanRule(domain);
   if (r.length() < 2 || r.length() > 120 || r.indexOf(' ') >= 0) return false;
   String mine = allow ? allowText() : denyText(), other = allow ? denyText() : allowText();
@@ -592,6 +553,13 @@ bool addRule(bool allow, const String& domain) {
   if (mine.length() && !mine.endsWith("\n")) mine += "\n";
   mine += r + "\n";
   return allow ? saveAllow(mine) : saveDeny(mine);
+}
+
+bool isAllowed(const char* d) {
+  xSemaphoreTake(mtx, portMAX_DELAY);
+  bool a = rulesMatch(s_allow, d, strlen(d));
+  xSemaphoreGive(mtx);
+  return a;
 }
 
 int ruleCount(bool allow) {

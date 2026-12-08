@@ -40,7 +40,8 @@ String   allowText();
 bool     saveAllow(const String& t);
 String   denyText();
 bool     saveDeny(const String& t);
-bool     addRule(bool allow, const String& domain);  // adds to one list, removes from the other
+bool     addUserRule(bool allow, const String& domain);  // adds to one list, removes from the other
+bool     isAllowed(const char* domain);                // on the allowlist (thread-safe)
 int      ruleCount(bool allow);
 size_t   fsUsed();
 size_t   fsTotal();
