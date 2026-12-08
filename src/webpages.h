@@ -58,8 +58,9 @@ canvas.px{image-rendering:pixelated;display:block}
 .lang{width:auto;min-height:36px;font-size:13px}
 )CSS";
 
+#define FAVICON "<link rel=icon type=\"image/svg+xml\" href=\"data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2014'%20shape-rendering='crispEdges'%3E%3Cpath%20fill='%233DDC84'%20d='M2%200h2v1h-2zM12%200h2v1h-2zM1%201h4v1h-4zM11%201h4v1h-4zM1%202h14v1h-14zM0%203h16v1h-16zM0%204h4v1h-4zM6%204h4v1h-4zM12%204h4v1h-4zM0%205h4v1h-4zM6%205h4v1h-4zM12%205h4v1h-4zM0%206h16v1h-16zM0%207h16v1h-16zM1%208h5v1h-5zM7%208h2v1h-2zM10%208h5v1h-5zM1%209h6v1h-6zM9%209h6v1h-6zM2%2010h12v1h-12zM3%2011h10v1h-10zM5%2012h6v1h-6zM7%2013h2v1h-2z'/%3E%3Cpath%20fill='%23050607'%20d='M4%204h1v1h-1zM10%204h1v1h-1zM4%205h2v1h-2zM10%205h2v1h-2zM6%208h1v1h-1zM9%208h1v1h-1zM7%209h2v1h-2z'/%3E%3Cpath%20fill='%23ECEDEF'%20d='M5%204h1v1h-1zM11%204h1v1h-1z'/%3E%3C/svg%3E\">"
 #define FONTS_LINK "<link rel=preconnect href=https://fonts.googleapis.com><link rel=stylesheet href=\"https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap\">"
-#define LOGO_SVG "<svg width=22 height=22 viewBox=\"0 0 24 24\" fill=none stroke=\"#3DDC84\" stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d=\"M12 3l7 3v6c0 4.2-3 7.6-7 9-4-1.4-7-4.8-7-9V6l7-3z\"/><path d=\"M9 12l2 2 4-4\"/></svg>"
+#define LOGO_SVG "<svg width=28 height=25 viewBox=\"0 0 16 14\" shape-rendering=crispEdges aria-hidden=true><path fill=\"#3DDC84\" d=\"M2 0h2v1h-2zM12 0h2v1h-2zM1 1h4v1h-4zM11 1h4v1h-4zM1 2h14v1h-14zM0 3h16v1h-16zM0 4h4v1h-4zM6 4h4v1h-4zM12 4h4v1h-4zM0 5h4v1h-4zM6 5h4v1h-4zM12 5h4v1h-4zM0 6h16v1h-16zM0 7h16v1h-16zM1 8h5v1h-5zM7 8h2v1h-2zM10 8h5v1h-5zM1 9h6v1h-6zM9 9h6v1h-6zM2 10h12v1h-12zM3 11h10v1h-10zM5 12h6v1h-6zM7 13h2v1h-2z\"/><path fill=\"#050607\" d=\"M4 4h1v1h-1zM10 4h1v1h-1zM4 5h2v1h-2zM10 5h2v1h-2zM6 8h1v1h-1zM9 8h1v1h-1zM7 9h2v1h-2z\"/><path fill=\"#ECEDEF\" d=\"M5 4h1v1h-1zM11 4h1v1h-1z\"/></svg>"
 #define GH_SVG "<svg width=16 height=16 viewBox=\"0 0 16 16\" fill=currentColor aria-hidden=true><path d=\"M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z\"/></svg>"
 #define GH_BTN "<a class=gh href=\"https://github.com/ajdamiao\" target=_blank rel=noopener aria-label=\"GitHub de @ajdamiao\">" GH_SVG "<span>@ajdamiao</span></a>"
 #define FOOTER_HTML "<footer><span>Sinkling &middot; DNS that blocks ads and trackers</span><span>created by <a href=\"https://github.com/ajdamiao\" target=_blank rel=noopener>@ajdamiao</a></span></footer>"
@@ -164,7 +165,7 @@ fetch('/api/lang').then(r=>r.text()).then(l=>{l=l.trim();if(l&&l!=L)setLang(l,0)
 // ---------------- Portal de configuracao ----------------
 static const char PORTAL_HTML[] PROGMEM = R"HTML(<!doctype html><html lang=en><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1"><title>Sinkling · Setup</title>
-<link rel=stylesheet href=/style.css></head><body><div class=wrap style="max-width:560px">
+<link rel=stylesheet href=/style.css>)HTML" FAVICON R"HTML(</head><body><div class=wrap style="max-width:560px">
 <header><div class=brand><div class=logo>)HTML" LOGO_SVG R"HTML(</div><div><h1>Sinkling</h1><span class="muted mono" style="font-size:12px">setup · step 1 of 2</span></div></div>)HTML" LANG_SELECT R"HTML(</header>
 <section class=card><h2>Choose your Wi-Fi network</h2>
 <p class=muted style="margin:0">The M5 will join it and become your home's ad-blocking DNS.</p>
@@ -191,7 +192,7 @@ l.innerHTML=a.map(n=>`<button type=button class=net data-s="${esc(n[0])}" onclic
 scan(0)</script></body></html>)HTML";
 
 static const char SAVED_HTML[] PROGMEM = R"HTML(<!doctype html><html lang=en><head><meta charset=utf-8>
-<meta name=viewport content="width=device-width,initial-scale=1"><title>Sinkling</title><link rel=stylesheet href=/style.css></head>
+<meta name=viewport content="width=device-width,initial-scale=1"><title>Sinkling</title><link rel=stylesheet href=/style.css>)HTML" FAVICON R"HTML(</head>
 <body><div class=wrap style="max-width:560px"><header><div class=brand><div class=logo>)HTML" LOGO_SVG R"HTML(</div><h1>Sinkling</h1></div></header>
 <section class=card><h2 class=ac>Saved!</h2>
 <p style="margin:0"><span>The M5 is restarting and will join</span> <b>%SSID%</b>.</p>
@@ -201,7 +202,7 @@ static const char SAVED_HTML[] PROGMEM = R"HTML(<!doctype html><html lang=en><he
 // ---------------- Painel (modo normal) ----------------
 static const char DASH_HTML[] PROGMEM = R"HTML(<!doctype html><html lang=en><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1"><title>Sinkling · Dashboard</title>
-)HTML" FONTS_LINK R"HTML(<link rel=stylesheet href=/style.css></head><body><div class=wrap>
+)HTML" FONTS_LINK R"HTML(<link rel=stylesheet href=/style.css>)HTML" FAVICON R"HTML(</head><body><div class=wrap>
 <header><div class=brand><div class=logo>)HTML" LOGO_SVG R"HTML(</div><div><h1>Sinkling</h1><span class="muted mono" style="font-size:12px" id=addr>…</span></div></div>
 <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">)HTML" GH_BTN R"HTML(<span class=pill id=pill><i></i><span id=pt>…</span></span><button class=pri id=tg onclick=tog()>…</button></div></header>
 <nav aria-label="Sections"><button data-t=dash class=on>Dashboard</button><button data-t=log>Log</button><button data-t=lists>Lists</button><button data-t=allow>Allowlist</button><button data-t=cfg>Settings</button></nav>
