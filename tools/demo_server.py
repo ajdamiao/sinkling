@@ -1,57 +1,24 @@
 #!/usr/bin/env python3
 """Serves the Sinkling web dashboard with demo data, no M5 needed.
 
-Reads the pages straight from src/webpages.h, so it shows exactly what the firmware serves.
+Reads the pages from web/ and resolves includes with the same code as tools/embed_web.py,
+so it shows exactly what the firmware serves.
 Usage:  python3 tools/demo_server.py [port] [en|pt|zh]   ->  http://localhost:8053
 """
 import json
 import math
-import re
 import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from embed_web import render
+
 ROOT = Path(__file__).resolve().parent.parent
-SRC = (ROOT / "src" / "webpages.h").read_text(encoding="utf-8")
+WEB = ROOT / "web"
 
-TOKEN = re.compile(r'R"(\w*)\((.*?)\)\1"|"((?:[^"\\]|\\.)*)"|([A-Za-z_]\w*)', re.S)
-
-
-def c_unescape(s: str) -> str:
-    return bytes(s, "utf-8").decode("unicode_escape").encode("latin-1").decode("utf-8")
-
-
-macros: dict[str, str] = {}
-
-
-def concat(expr: str) -> str:
-    out = []
-    for m in TOKEN.finditer(expr):
-        if m.group(2) is not None:
-            out.append(m.group(2))
-        elif m.group(3) is not None:
-            out.append(c_unescape(m.group(3)))
-        elif m.group(4) in macros:
-            out.append(macros[m.group(4)])
-    return "".join(out)
-
-
-for m in re.finditer(r"^#define (\w+) (.*)$", SRC, re.M):
-    macros[m.group(1)] = concat(m.group(2))
-
-
-def const(name: str) -> str:
-    m = re.search(r"static const char " + name + r"\[\] PROGMEM = (.*?\)(?:HTML|CSS)\");", SRC, re.S)
-    return concat(m.group(1))
-
-
-def js(name: str) -> str:
-    m = re.search(r"static const char " + name + r"\[\] PROGMEM = R\"JS\((.*?)\)JS\";", SRC, re.S)
-    return m.group(1)
-
-
-PAGES = {"/": const("DASH_HTML"), "/setup": const("PORTAL_HTML"), "/style.css": const("CSS"), "/i18n.js": js("I18N_JS")}
+# Rendered on every request, so edits in web/ show up on reload.
+PAGES = {"/": "dashboard.html", "/setup": "portal.html", "/style.css": "style.css", "/i18n.js": "i18n.js"}
 LANG = {"l": "en"}
 
 T0 = time.time()
@@ -111,7 +78,7 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, "", "text/plain")
         if path in PAGES:
             ctype = "text/css" if path.endswith(".css") else ("application/javascript" if path.endswith(".js") else "text/html")
-            return self._send(200, PAGES[path], ctype)
+            return self._send(200, render(PAGES[path], WEB), ctype)
         self._send(404, "not found", "text/plain")
 
     def do_POST(self):

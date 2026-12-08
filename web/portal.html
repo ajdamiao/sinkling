@@ -1,0 +1,27 @@
+<!doctype html><html lang=en><head><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1"><title>Sinkling · Setup</title>
+<link rel=stylesheet href=/style.css><!--#include partials/favicon.html--></head><body><div class=wrap style="max-width:560px">
+<header><div class=brand><div class=logo><!--#include partials/logo.html--></div><div><h1>Sinkling</h1><span class="muted mono" style="font-size:12px">setup · step 1 of 2</span></div></div><!--#include partials/lang-select.html--></header>
+<section class=card><h2>Choose your Wi-Fi network</h2>
+<p class=muted style="margin:0">The M5 will join it and become your home's ad-blocking DNS.</p>
+<div id=l class=muted style="display:flex;flex-direction:column;gap:6px">Searching for networks…</div>
+<button type=button onclick=scan(1)>Search again</button></section>
+<form class=card method=post action=/save>
+<div><label for=s>Network name (SSID)</label><input name=s id=s required autocomplete=off></div>
+<div><label for=p>Password</label><input name=p id=p type=password></div>
+<label style="display:flex;align-items:center;gap:8px"><input type=checkbox style="width:auto" onclick="p.type=this.checked?'text':'password'"> show password</label>
+<details><summary class=muted style="cursor:pointer">Static IP (optional, recommended)</summary>
+<p class=muted style="font-size:13px">Use an IP outside your router's DHCP range. Leave empty for automatic.</p>
+<label for=ip>M5 IP</label><input name=ip id=ip placeholder="e.g. 192.168.0.5">
+<label for=gw>Gateway (router)</label><input name=gw id=gw placeholder="e.g. 192.168.0.1">
+<label for=mk>Subnet mask</label><input name=mk id=mk placeholder="255.255.255.0"></details>
+<button class=pri>Save and connect</button></form>
+<section class=card><h2>Step 2 of 2</h2><p class=muted style="margin:0">Once connected, the M5 screen shows its IP. Set that IP as the <b style="color:#ECEDEF">DNS</b> on your router.</p></section>
+<!--#include partials/footer.html--></div>
+<script src=/i18n.js></script>
+<script>
+function esc(t){return t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function scan(f){l.textContent=t('Searching for networks…');fetch('/scan'+(f?'?f=1':'')).then(r=>r.json()).then(a=>{
+if(!a.length){l.textContent=t('No networks found');return}
+l.innerHTML=a.map(n=>`<button type=button class=net data-s="${esc(n[0])}" onclick="s.value=this.dataset.s;p.focus()"><span>${esc(n[0])}${n[2]?'':t(' · open')}</span><span class="muted mono">${n[1]} dBm</span></button>`).join('')})}
+scan(0)</script></body></html>

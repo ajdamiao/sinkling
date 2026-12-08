@@ -1,0 +1,134 @@
+<!doctype html><html lang=en><head><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1"><title>Sinkling · Dashboard</title>
+<!--#include partials/fonts.html--><link rel=stylesheet href=/style.css><!--#include partials/favicon.html--></head><body><div class=wrap>
+<header><div class=brand><div class=logo><!--#include partials/logo.html--></div><div><h1>Sinkling</h1><span class="muted mono" style="font-size:12px" id=addr>…</span></div></div>
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><!--#include partials/github-button.html--><span class=pill id=pill><i></i><span id=pt>…</span></span><button class=pri id=tg onclick=tog()>…</button></div></header>
+<nav aria-label="Sections"><button data-t=dash class=on>Dashboard</button><button data-t=log>Log</button><button data-t=lists>Lists</button><button data-t=allow>Allowlist</button><button data-t=cfg>Settings</button></nav>
+
+<div id=dash class=tab style="display:flex;flex-direction:column;gap:12px">
+<section class=grid>
+<div class="card stat"><span class=l>Queries (24h)</span><span class=v id=q24>–</span><span class=s id=qt></span></div>
+<div class="card stat"><span class=l>Blocked (24h)</span><span class="v ac" id=b24>–</span><span class=s id=bt></span></div>
+<div class="card stat"><span class=l>Block rate</span><span class=v id=pc>–</span><span class=s>of queries in the last 24h</span></div>
+<div class="card stat"><span class=l>Domains on the list</span><span class=v id=dm>–</span><span class=s id=lc></span></div></section>
+<div class=card id=updc style="display:none"><h2>Updating lists on the M5</h2><div class=track><b id=ubar style="width:0"></b></div><span class=muted id=ui></span></div>
+<div class=row>
+<section class="card grow"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px"><h2>Last 24 hours</h2>
+<div class=legend><span><i style="background:#2C3038"></i>Queries</span><span><i style="background:#3DDC84"></i>Blocked</span></div></div>
+<div class=chart id=chart role=img aria-label="Queries and blocks per hour"></div><div class=axis id=axis></div></section>
+<section class="card side"><h2>Top blocked</h2><div id=top style="display:flex;flex-direction:column;gap:14px"></div></section></div>
+<div class=row>
+<section class="card grow"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Recent queries</h2><a href=# onclick="go('log');return false" class=muted style="font-size:13px">See full log →</a></div>
+<div class=tbl><table><thead><tr><th>Domain</th><th>Type</th><th>Device</th><th>Client</th><th style="text-align:right">Status</th></tr></thead><tbody id=rec></tbody></table></div></section>
+<section class=side style="display:flex;flex-direction:column;gap:12px;min-width:0">
+<div class=card><h2>Mascot</h2>
+<div style="display:flex;align-items:center;gap:14px"><canvas class=px id=pcv width=80 height=64 style="width:80px;height:64px;flex-shrink:0"></canvas>
+<div style="display:flex;flex-direction:column;gap:6px;min-width:0;flex:1"><span id=pn style="font-size:20px;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere">–</span><span class="muted mono" id=plv style="font-size:12px"></span>
+<div style="height:6px;background:var(--ln);border-radius:3px"><div id=pbar style="height:6px;width:0;background:var(--ac);border-radius:3px"></div></div></div></div>
+<button onclick="go('cfg')">Customize</button></div>
+<div class=card><h2>Device</h2><div id=dev style="display:flex;flex-direction:column;gap:12px"></div>
+<div style="display:flex;flex-direction:column;gap:6px"><div class="kv muted" style="font-size:12px"><span>Flash</span><span id=fl></span></div><div class=track style="height:6px"><b id=flb style="height:6px;background:#ECEDEF"></b></div></div></div>
+<div class=card><h2>Blocklists</h2><p class=muted style="margin:0" id=lsum></p><button onclick="go('lists')">Manage lists</button></div>
+<div class=card><h2>Project</h2><p style="margin:0"><span>Sinkling is open source, created by</span> <a class=ac href="https://github.com/ajdamiao" target=_blank rel=noopener>@ajdamiao</a>.</p>
+<p class="muted mono" style="margin:0;font-size:12px">github.com/ajdamiao</p><!--#include partials/github-button.html--></div></section></div></div>
+
+<div id=log class=tab style="display:none"><section class=card><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><h2>Query log</h2>
+<label style="display:flex;align-items:center;gap:8px;margin:0"><input type=checkbox id=ob style="width:auto"> blocked only</label></div>
+<div class=tbl><table><thead><tr><th>Domain</th><th>Type</th><th>Device</th><th>Client</th><th>Status</th><th style="text-align:right">Ago</th></tr></thead><tbody id=lg></tbody></table></div></section></div>
+
+<div id=lists class=tab style="display:none;flex-direction:column;gap:12px"><section class=card><h2>Blocklists</h2>
+<p class=muted style="margin:0"><span>Recommended: with the M5 on USB, run</span> <span class=mono>./update_lists.sh</span> <span>on your computer. It builds everything in about a minute and fits more domains. The button below downloads straight to the M5 (slower, fits fewer).</span></p>
+<textarea id=lt aria-label="Blocklist URLs"></textarea>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class=pri onclick=saveL(0)>Save</button><button onclick=saveL(1)>Save and download on the M5</button></div></section>
+<section class=card><div class=tbl><table><thead><tr><th>List</th><th>Status</th><th style="text-align:right">Domains</th></tr></thead><tbody id=ls></tbody></table></div></section></div>
+
+<div id=allow class=tab style="display:none"><section class=card><h2>Allowed domains</h2><p class=muted style="margin:0">One per line. Also allows every subdomain.</p>
+<textarea id=at aria-label="Allowed domains"></textarea><div><button class=pri onclick=saveA()>Save</button></div></section></div>
+
+<div id=cfg class=tab style="display:none;flex-direction:column;gap:12px">
+<section class=card><h2>Mascot</h2>
+<form onsubmit="return pren(event)" style="display:flex;flex-direction:column;gap:8px"><label for=pin style="margin:0">Name</label>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><input id=pin maxlength=18 placeholder="Mascot name" style="flex:1 1 200px;min-width:0"><button type=submit class=pri>Save</button><button type=button onclick="prnd()">Random name</button></div></form>
+<p class=muted id=pcomb style="margin:0;font-size:12px"></p>
+<label style="margin:0">Style</label><div class=mdls id=mdls></div>
+<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--ln)"><button type=button class=warn onclick="hatch()">Hatch again</button><span class=muted style="font-size:13px">Restarts the M5 and plays the birth animation with a new random name.</span></div>
+<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button type=button class=warn onclick="wipe()">Reset mascot</button><span class=muted style="font-size:13px">Erases name, style and level and starts over from zero. Network stats are kept.</span></div></section>
+<section class=card><h2>Language</h2><label for=lng style="margin:0">Dashboard and M5 screen</label><!--#include partials/lang-select.html-->
+<p class=muted style="margin:0;font-size:13px">The M5 screen has no Chinese font, so it shows English when 中文 is selected.</p></section>
+<section class=card><h2>Upstream DNS</h2>
+<div class=grid><div><label for=d1>Primary</label><input id=d1 class=mono></div><div><label for=d2>Secondary</label><input id=d2 class=mono></div></div>
+<p class=muted style="margin:0;font-size:13px">1.1.1.1 Cloudflare · 8.8.8.8 Google · 9.9.9.9 Quad9 · 94.140.14.14 AdGuard</p><div><button class=pri onclick=saveD()>Save DNS</button></div></section>
+<section class=card><h2>Device</h2><div style="display:flex;gap:8px;flex-wrap:wrap">
+<button onclick="post('/api/reboot').then(()=>alert(t('Restarting…')))">Restart</button>
+<button class=warn onclick="confirm(t('Reset counters?'))&&post('/api/clearstats')">Reset stats</button>
+<button class=warn onclick="confirm(t('Forget the Wi-Fi and go back to setup mode?'))&&post('/api/reset')">Forget Wi-Fi</button></div></section></div>
+<!--#include partials/footer.html--></div>
+<script src=/i18n.js></script>
+<script>
+const $=i=>document.getElementById(i),AC='#3DDC84',AM='#F5A524';
+const T={1:'A',28:'AAAA',5:'CNAME',12:'PTR',15:'MX',16:'TXT',33:'SRV',65:'HTTPS',64:'SVCB',6:'SOA',2:'NS'};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ago=s=>s<60?s+'s':s<3600?Math.floor(s/60)+'min':s<86400?Math.floor(s/3600)+'h':Math.floor(s/86400)+'d';
+const post=(u,b)=>fetch(u,{method:'POST',body:b?new URLSearchParams(b):null});
+// mascot: the same 12 bodies as the firmware
+const B=[['..##........##..','.####......####.','.##############.','################','################','################','################','################','.##############.','.##############.','..############..','...##########...','.....######.....','.......##.......'],
+['......####......','....########....','...##########...','..############..','.##############.','.##############.','################','################','################','################','################','.##############.','.##.###..###.##.','................'],
+['.......**.......','.......##.......','..############..','.##############.','.##############.','################','################','################','################','.##############.','.##############.','..############..','...##......##...','..###......###..'],
+['.#............#.','.##..........##.','.###........###.','.##############.','################','################','################','################','################','.##############.','..############..','..############..','..##..####..##..','..##........##..'],
+['.###........###.','##+##......##+##','################','################','################','################','################','################','################','.##############.','.##############.','..############..','...##########...','....###..###....'],
+['..##........##..','..#+#......#+#..','..#+#......#+#..','.##############.','################','################','################','################','################','.##############.','..############..','...##########...','...###....###...','................'],
+['..####....####..','.######..######.','################','################','################','################','################','################','################','################','.##############.','..############..','.####......####.','................'],
+['.....######.....','...##########...','..############..','.##############.','.##############.','.##############.','################','################','################','.##############.','.##.###..###.##.','.#..#.#..#.#..#.','#..#..#..#..#..#','................'],
+['..*..........*..','...#........#...','..############..','.##############.','################','################','################','################','.##############.','..############..','...##########...','....########....','.....######.....','......####......'],
+['....###.........','...#####..###...','..######.#####..','.##############.','################','################','################','################','################','################','.##############.','..############..','................','................'],
+['.......##.......','......####......','.....######.....','....########....','...##########...','..############..','.##############.','################','################','################','.##############.','.##############.','..############..','....########....'],
+['...*........*...','....#......#....','.....#....#.....','################','#++++++++++++++#','#++++++++++++++#','#++++++++++++++#','#++++++++++++++#','#++++++++++++++#','#++++++++++++++#','#++++++++++++++#','################','.##..........##.','.##..........##.']];
+function pet(c,m){const x=c.getContext('2d'),p=c.width/20,C={'#':AC,'+':'#227a4a','*':AM};x.clearRect(0,0,c.width,c.height);
+const r=(a,b,w,h,f)=>{x.fillStyle=f;x.fillRect((a+2)*p,(b+1)*p,w*p,h*p)};
+B[m].forEach((row,y)=>[...row].forEach((ch,i)=>{if(C[ch])r(i,y,1,1,C[ch])}));
+r(4,4,2,2,'#050607');r(10,4,2,2,'#050607');r(5,4,1,1,'#ECEDEF');r(11,4,1,1,'#ECEDEF');[[6,8],[9,8],[7,9],[8,9]].forEach(q=>r(q[0],q[1],1,1,'#050607'))}
+let J=null,PM=-1;
+function mdls(){$('mdls').innerHTML=B.map((_,i)=>`<button type=button class="mdl${i==PM?' on':''}" onclick="pmod(${i})" aria-pressed=${i==PM}><canvas class=px width=60 height=48 style="width:60px;height:48px"></canvas>${esc(MN[L][i])}</button>`).join('');
+document.querySelectorAll('#mdls canvas').forEach((c,i)=>pet(c,i))}
+function go(n){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.t==n));
+document.querySelectorAll('.tab').forEach(x=>x.style.display=x.id==n?'flex':'none');
+if(n=='lists')loadL();if(n=='allow')loadA();if(n=='cfg'){loadD();mdls()}}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
+function row(e,age){return `<tr><td class=d>${esc(e[0])}</td><td class=muted>${T[e[3]]||e[3]}</td><td><button class="nm${e[5]?'':' no'}" onclick="ren('${e[2]}','${esc(e[5]).replace(/'/g,'')}')" title="${t('Click to name it')}">${e[5]?esc(e[5]):t('name it')}</button></td><td class="muted d">${e[2]}</td><td style="${age?'':'text-align:right;'}color:${e[1]?AC:'#8B9099'};font-weight:500">${e[1]?t('Blocked'):t('Allowed')}</td>${age?`<td class=muted style="text-align:right">${ago(e[4])}</td>`:''}</tr>`}
+function draw(){const j=J;if(!j)return;
+$('addr').textContent=j.ip+' · sinkling.local';
+$('pill').style.color=j.en?AC:AM;$('pt').textContent=t(j.en?'Blocking on':'Paused');$('tg').textContent=t(j.en?'Pause blocking':'Resume blocking');
+let q=0,b=0,mx=1;j.h.forEach(h=>{q+=h[0];b+=h[1];mx=Math.max(mx,h[0])});
+$('q24').textContent=N(q);$('qt').textContent=t('total')+': '+N(j.q);$('b24').textContent=N(b);$('b24').style.color=j.en?AC:'#8B9099';$('bt').textContent=t('total')+': '+N(j.b);
+$('pc').textContent=F(q?100*b/q:0,1)+'%';$('dm').textContent=N(j.dom);$('lc').textContent=j.lc+' '+t('lists');
+$('chart').innerHTML=j.h.map(h=>`<div style="height:${Math.max(2,Math.round(h[0]/mx*180))}px"><b style="height:${h[0]?Math.round(h[1]/h[0]*100):0}%"></b></div>`).join('');
+const H=new Date().getHours(),hh=k=>String((H-k+24)%24).padStart(2,'0')+'h';$('axis').innerHTML=[23,18,12,6].map(k=>`<span>${hh(k)}</span>`).join('')+`<span>${t('now')}</span>`;
+const tm=j.top.length?j.top[0][1]:1;$('top').innerHTML=j.top.slice(0,6).map(x=>`<div style="display:flex;flex-direction:column;gap:6px"><div class=kv><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:Inter,sans-serif;font-size:13px">${esc(x[0])}</span><span class=muted>${N(x[1])}</span></div><div class=track><b style="width:${Math.round(x[1]/tm*100)}%"></b></div></div>`).join('')||`<span class=muted>${t('nothing blocked yet')}</span>`;
+$('rec').innerHTML=j.log.slice(0,7).map(e=>row(e,0)).join('')||`<tr><td class=muted>${t('no queries yet')}</td></tr>`;
+$('lg').innerHTML=j.log.filter(e=>!$('ob').checked||e[1]).map(e=>row(e,1)).join('');
+const dv=[['IP',j.ip],['Upstream',j.us],['Wi-Fi',j.rssi+' dBm'],[t('Battery'),j.bat+'%'+(j.chg?' · '+t('charging'):'')],[t('Free memory'),N(Math.round(j.heap/1024))+' KB'],[t('Uptime'),ago(j.up)]];
+$('dev').innerHTML=dv.map(k=>`<div class=kv><span class=muted>${k[0]}</span><span>${esc(k[1])}</span></div>`).join('');
+$('fl').textContent=F(j.fu/1048576,2)+' / '+F(j.ft/1048576,2)+' MB';$('flb').style.width=Math.round(100*j.fu/j.ft)+'%';
+if(j.pn!==undefined){$('pn').textContent=j.pn;$('plv').textContent=t('Lv')+' '+j.plv+' · '+LV[L][j.plv-1]+' · '+MN[L][j.pmod];$('pbar').style.width=Math.round(j.pf*100)+'%';$('pcomb').textContent=N(j.pc)+' '+t('possible names');
+if(j.pmod!=PM){PM=j.pmod;pet($('pcv'),PM);if($('cfg').style.display!='none')mdls()}}
+$('lsum').textContent=j.lc+' '+t('lists')+' · '+(j.lu>1?t('updated')+' '+new Date(j.lu*1000).toLocaleString(LOC[L],{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):t('never updated'));
+$('updc').style.display=j.upd?'flex':'none';if(j.upd){$('ubar').style.width=(100*j.ul/Math.max(1,j.nl))+'%';$('ui').textContent=`${t('list')} ${j.ul}/${j.nl} · ${j.un} · ${N(j.ua)} ${t('read')}`}}
+async function st(){try{J=await(await fetch('/api/stats')).json();if(J.lang&&J.lang!=L)setLang(J.lang,0);draw()}catch(e){}}
+window.onLang=()=>{draw();if($('cfg').style.display!='none')mdls()};
+setInterval(st,2000);st();if(location.hash.length>1)go(location.hash.slice(1));
+function tog(){post('/api/toggle').then(st)}
+function pclean(v){return v.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\x20-\x7e]/g,'').trim().slice(0,18)}
+function pren(e){e.preventDefault();const n=pclean($('pin').value);if(!n)return false;post('/api/pet',{n}).then(()=>{$('pin').value='';st()});return false}
+function prnd(){post('/api/pet',{rnd:1}).then(st)}
+function hatch(){if(confirm(t('Hatch a new mascot? The M5 restarts and the egg hatches again.'))){post('/api/pet',{reset:1});alert(t('Restarting…'))}}
+function wipe(){if(confirm(t('Erase your mascot? Its name, style and level start over from zero, and a new egg hatches. This cannot be undone.'))){post('/api/pet',{reset:'all'});alert(t('Restarting…'))}}
+function pmod(i){PM=i;mdls();pet($('pcv'),i);post('/api/pet',{m:i}).then(st)}
+function ren(ip,cur){const n=prompt(t('Name for device')+' '+ip+' '+t('(leave empty for automatic):'),cur);if(n!==null)post('/api/name',{ip,n}).then(st)}
+async function loadL(){const j=await(await fetch('/api/lists')).json();$('lt').value=j.text;
+$('ls').innerHTML=j.st.map(s=>`<tr><td class=d>${esc(s[0])}</td><td style="color:${s[1]==200?AC:AM}">${s[1]==200?'OK':s[1]==-2?t('no space'):t('error')+' '+s[1]}</td><td class=muted style="text-align:right">${N(s[2])}</td></tr>`).join('')||`<tr><td class=muted>${t('Lists written from the computer. Status shows here when the M5 downloads by itself.')}</td></tr>`}
+function saveL(u){post('/api/lists',{t:$('lt').value}).then(()=>{if(u&&confirm(t('Download to the M5 now? It takes a few minutes and replaces the current list.')))post('/api/update');else alert(t('Saved!'))})}
+async function loadA(){$('at').value=await(await fetch('/api/allow')).text()}
+function saveA(){post('/api/allow',{t:$('at').value}).then(()=>alert(t('Saved!')))}
+async function loadD(){const j=await(await fetch('/api/dns')).json();$('d1').value=j.d1;$('d2').value=j.d2}
+function saveD(){post('/api/dns',{d1:$('d1').value,d2:$('d2').value}).then(r=>alert(r.ok?t('Saved!'):t('Invalid DNS')))}
+</script></body></html>
