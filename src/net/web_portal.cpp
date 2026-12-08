@@ -10,7 +10,7 @@ namespace Web {
 void beginPortal() {
   WebServer& web = server();
   beginCommon();
-  web.on("/", HTTP_GET, [] { server().send_P(200, "text/html", PORTAL_HTML); });
+  web.on("/", HTTP_GET, [] { sendAsset("text/html", PORTAL_HTML, PORTAL_HTML_LEN); });
   web.on("/scan", HTTP_GET, [] {
     if (server().hasArg("f")) Net::scan();
     server().send(200, "application/json", Net::scanJson());

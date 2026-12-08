@@ -5,7 +5,8 @@ Runs automatically before every PlatformIO build (platformio.ini: extra_scripts 
 and can also be run by hand:  python3 tools/embed_web.py
 
 It reads the files in web/, resolves include directives and writes src/net/web_assets.h with one
-PROGMEM string per asset. The header is only rewritten when its content changes, so builds stay
+PROGMEM array per asset. Most assets are stored gzip-compressed (served with Content-Encoding: gzip),
+which keeps the firmware small. The header is only rewritten when its content changes, so builds stay
 incremental.
 
 Rules:
@@ -15,17 +16,19 @@ Rules:
   - CSS and JS files are embedded verbatim (no include processing, no newline stripping).
   - Everything else is served byte for byte as written in web/ (line endings normalized to LF).
 """
+import gzip
 import re
 import sys
 from pathlib import Path
 
-# (C++ symbol, file in web/, kind)
+# (C++ symbol, file in web/, gzip). Gzipped assets become  SYMBOL[] (bytes) + SYMBOL_LEN.
 ASSETS = [
-    ("CSS", "style.css", "raw"),
-    ("I18N_JS", "i18n.js", "raw"),
-    ("PORTAL_HTML", "portal.html", "html"),
-    ("SAVED_HTML", "saved.html", "html"),  # %SSID% is replaced at runtime
-    ("DASH_HTML", "dashboard.html", "html"),
+    ("CSS", "style.css", True),
+    ("I18N_JS", "i18n.js", True),
+    ("PORTAL_HTML", "portal.html", True),
+    ("SAVED_HTML", "saved.html", False),  # plain text: %SSID% is replaced at runtime
+    ("LOGIN_HTML", "login.html", True),
+    ("DASH_HTML", "dashboard.html", True),
 ]
 
 # Raw string delimiter. The literal ends at )SKWEB" so that sequence must never appear in an asset.
@@ -85,12 +88,21 @@ def build_header(root: Path) -> str:
         "#include <Arduino.h>",
         "",
     ]
-    for symbol, name, _kind in ASSETS:
+    for symbol, name, gz in ASSETS:
         body = render(name, web)
-        if f"){DELIM}\"" in body:
-            raise SystemExit(f"embed_web: web/{name} contains the raw string terminator ){DELIM}\" - change DELIM")
-        out.append(f"// web/{name}")
-        out.append(f'static const char {symbol}[] PROGMEM = R"{DELIM}({body}){DELIM}";')
+        if gz:
+            data = gzip.compress(body.encode("utf-8"), compresslevel=9, mtime=0)
+            rows = [", ".join(f"0x{b:02x}" for b in data[i:i + 24]) for i in range(0, len(data), 24)]
+            out.append(f"// web/{name} (gzip: {len(body.encode())} -> {len(data)} bytes)")
+            out.append(f"static const uint8_t {symbol}[] PROGMEM = {{")
+            out.extend("  " + r + "," for r in rows)
+            out.append("};")
+            out.append(f"static const size_t {symbol}_LEN = {len(data)};")
+        else:
+            if f"){DELIM}\"" in body:
+                raise SystemExit(f"embed_web: web/{name} contains the raw string terminator ){DELIM}\" - change DELIM")
+            out.append(f"// web/{name}")
+            out.append(f'static const char {symbol}[] PROGMEM = R"{DELIM}({body}){DELIM}";')
         out.append("")
     return "\n".join(out)
 
