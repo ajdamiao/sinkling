@@ -1,9 +1,9 @@
-#include "pet.h"
+#include "pet/pet.h"
 #include <Preferences.h>
 #include <WiFi.h>
 #include <time.h>
-#include "state.h"
-#include "i18n.h"
+#include "core/state.h"
+#include "core/i18n.h"
 
 namespace Pet {
 

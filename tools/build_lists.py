@@ -11,7 +11,7 @@ import os, re, ssl, struct, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HDR = os.path.join(ROOT, "src", "default_lists.h")
+HDR = os.path.join(ROOT, "src", "dns", "default_lists.h")
 DATA = os.path.join(ROOT, "data")
 NB = 64
 MAX_ENTRIES = int(os.environ.get("MAX_ENTRIES", "560000"))  # flash limit (~2.5MB)

@@ -1,10 +1,10 @@
 // DNS server on port 53: blocks (answers 0.0.0.0 / ::) or forwards to the upstream.
-#include "dnsproxy.h"
+#include "dns/dnsproxy.h"
 #include <WiFi.h>
 #include <WiFiUdp.h>
-#include "blocklist.h"
-#include "state.h"
-#include "config.h"
+#include "dns/blocklist.h"
+#include "core/state.h"
+#include "core/config.h"
 
 namespace DNSP {
 

@@ -1,7 +1,7 @@
 // Flash-backed blocklist: each domain becomes a 64-bit FNV-1a hash.
 // 6 bits pick one of 64 "buckets" (/bl/00../bl/3f) and 32 bits are stored
 // sorted in the bucket -> binary search directly on the file. ~4 bytes per domain.
-#include "blocklist.h"
+#include "dns/blocklist.h"
 #include <LittleFS.h>
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
@@ -11,8 +11,8 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <errno.h>
-#include "default_lists.h"
-#include "i18n.h"
+#include "dns/default_lists.h"
+#include "core/i18n.h"
 
 namespace BL {
 

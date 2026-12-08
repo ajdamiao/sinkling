@@ -2,11 +2,11 @@
 //  - reverse mDNS (PTR x.x.x.x.in-addr.arpa) sent straight to the device: Mac, iPhone, Linux, printers
 //  - NetBIOS node status (port 137): Windows
 //  - manual names set in the dashboard, saved to /names.txt
-#include "names.h"
+#include "net/names.h"
 #include <WiFi.h>
 #include <WiFiUdp.h>
 #include <LittleFS.h>
-#include "state.h"
+#include "core/state.h"
 
 namespace Names {
 
