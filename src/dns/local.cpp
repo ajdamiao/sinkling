@@ -4,7 +4,7 @@
 
 namespace Local {
 
-struct Rec { String name; uint32_t ip; };
+struct Rec { String name; uint32_t ip; String target; };  // target set = alias
 
 static const char*       PATH = "/local.txt";
 static std::vector<Rec>  recs;
@@ -27,11 +27,14 @@ static void load(const String& t) {
     String a = l.substring(0, sp), b = l.substring(sp + 1);
     b.trim();
     IPAddress ip;
-    if (ip.fromString(a)) a = b;          // "ip name"
-    else if (!ip.fromString(b)) continue;  // "name ip"
+    String target;
+    if (ip.fromString(a)) a = b;           // "ip name"
+    else if (!ip.fromString(b)) target = b;  // "alias target"
     a.toLowerCase();
+    target.toLowerCase();
     while (a.endsWith(".")) a.remove(a.length() - 1);
-    if (a.length()) v.push_back({a, (uint32_t)ip});
+    while (target.endsWith(".")) target.remove(target.length() - 1);
+    if (a.length()) v.push_back({a, target.length() ? 0u : (uint32_t)ip, target});
   }
   xSemaphoreTake(mtx, portMAX_DELAY);
   recs.swap(v);
@@ -43,14 +46,26 @@ void begin() {
   load(text());
 }
 
-bool lookup(const char* name, uint32_t* ip) {
+bool lookup(const char* name, uint32_t* ip, char* target, size_t targetLen) {
   if (!mtx) return false;
   bool found = false;
+  target[0] = 0;
   xSemaphoreTake(mtx, portMAX_DELAY);
-  for (auto& r : recs)
-    if (r.name == name) { *ip = r.ip; found = true; break; }
+  String want = name;
+  for (int hop = 0; hop < 4 && !found; hop++) {  // follows aliases (at most 4)
+    const Rec* hit = nullptr;
+    for (auto& r : recs) if (r.name == want) { hit = &r; break; }
+    if (!hit) break;
+    if (hit->target.length()) {
+      want = hit->target;
+      strlcpy(target, hit->target.c_str(), targetLen);
+    } else {
+      *ip = hit->ip;
+      found = true;
+    }
+  }
   xSemaphoreGive(mtx);
-  return found;
+  return found;  // aliases to names that are not local are ignored
 }
 
 String text() {
