@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Builds the blocklist on the computer and generates the data/ folder to flash to the M5.
 
-Usage:  .venv/bin/python tools/build_lists.py      (then: pio run -t uploadfs)
+Usage:  .venv/bin/python tools/build_lists.py [lists.txt]
+        With a file, uses its URLs (e.g. the device's own list, kept by update_lists.sh);
+        otherwise the default lists in src/dns/default_lists.h.
 
 Same format as the firmware: FNV-1a 64 hash -> 6 bits = bucket (/bl/00../bl/3f),
 32 bits stored sorted (uint32 little-endian). Removes redundant subdomains
@@ -80,7 +82,10 @@ def fetch(url):
     raise err
 
 def main():
-    urls = [l.strip() for l in section("DEFAULT_LISTS").splitlines() if l.strip().startswith(("http://", "https://"))]
+    lists_txt = section("DEFAULT_LISTS")
+    if len(sys.argv) > 1 and os.path.exists(sys.argv[1]):
+        lists_txt = open(sys.argv[1], encoding="utf-8").read()
+    urls = [l.strip() for l in lists_txt.splitlines() if l.strip().startswith(("http://", "https://"))]
     print(f"Downloading {len(urls)} lists...")
     with ThreadPoolExecutor(8) as ex:
         res = list(ex.map(lambda u: (u, *_try(u)), urls))
@@ -119,7 +124,7 @@ def main():
         vals = sorted(set(vals)); total += len(vals)
         with open(os.path.join(bl, f"{b:02x}"), "wb") as f:
             f.write(struct.pack(f"<{len(vals)}I", *vals))
-    open(os.path.join(DATA, "lists.txt"), "w").write(section("DEFAULT_LISTS"))
+    open(os.path.join(DATA, "lists.txt"), "w").write(lists_txt)
     if not os.path.exists(os.path.join(DATA, "allow.txt")):
         open(os.path.join(DATA, "allow.txt"), "w").write(section("DEFAULT_ALLOW"))
     open(os.path.join(DATA, "blmeta.txt"), "w").write(f"{int(time.time())} {total}\n")
