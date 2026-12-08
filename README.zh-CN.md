@@ -9,7 +9,10 @@
 [![Hardware](https://img.shields.io/badge/hardware-M5StickC%20Plus-3DDC84?style=flat-square)](https://docs.m5stack.com/en/core/m5stickc_plus)
 [![Framework](https://img.shields.io/badge/PlatformIO-Arduino%20%2F%20ESP32-F5A524?style=flat-square)](https://platformio.org)
 [![Blocked domains](https://img.shields.io/badge/%E6%8B%A6%E6%88%AA%E5%9F%9F%E5%90%8D-54%E4%B8%87%2B-3DDC84?style=flat-square)](#54-万个域名如何装进-4-mb)
+[![website](https://img.shields.io/badge/website-sinkling.ajdamiao.com-3DDC84?style=flat-square)](https://sinkling.ajdamiao.com)
 [![License](https://img.shields.io/badge/license-Apache%202.0-8B9099?style=flat-square)](LICENSE)
+
+**[网站](https://sinkling.ajdamiao.com)** · **[在浏览器中安装](https://sinkling.ajdamiao.com/#flash)**
 
 [English](README.md) · [Português](README.pt-BR.md) · **中文**
 
@@ -149,6 +152,10 @@ Sinkling 第一次启动时，屏幕上会出现一颗蛋：它摇晃、裂开�
 广告永远不会加载，因为设备得到的地址哪儿也去不了。
 
 ## 快速开始
+
+**无需安装工具：**在电脑上用 Chrome 或 Edge 打开 [sinkling.ajdamiao.com](https://sinkling.ajdamiao.com/#flash)，用 USB 连接设备，点击 **安装 Sinkling**。支持 M5StickC Plus 和普通 ESP32 开发板。
+
+或者自行编译：
 
 ```bash
 git clone https://github.com/ajdamiao/sinkling.git && cd sinkling

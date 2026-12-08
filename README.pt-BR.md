@@ -9,7 +9,10 @@
 [![Hardware](https://img.shields.io/badge/hardware-M5StickC%20Plus-3DDC84?style=flat-square)](https://docs.m5stack.com/en/core/m5stickc_plus)
 [![Framework](https://img.shields.io/badge/PlatformIO-Arduino%20%2F%20ESP32-F5A524?style=flat-square)](https://platformio.org)
 [![Domínios bloqueados](https://img.shields.io/badge/dom%C3%ADnios%20bloqueados-540%20mil%2B-3DDC84?style=flat-square)](#como-cabem-540-mil-domínios-em-4-mb)
+[![site](https://img.shields.io/badge/site-sinkling.ajdamiao.com-3DDC84?style=flat-square)](https://sinkling.ajdamiao.com)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-Apache%202.0-8B9099?style=flat-square)](LICENSE)
+
+**[Site](https://sinkling.ajdamiao.com)** · **[Instalar pelo navegador](https://sinkling.ajdamiao.com/#flash)**
 
 [English](README.md) · **Português** · [中文](README.zh-CN.md)
 
@@ -147,6 +150,10 @@ Celular ──"onde fica wikipedia.org?"────────▶ Sinkling ─
 O anúncio nunca carrega, porque o aparelho recebe um endereço que não leva a lugar nenhum.
 
 ## Início rápido
+
+**Sem instalar nada:** abra [sinkling.ajdamiao.com](https://sinkling.ajdamiao.com/#flash) no Chrome ou no Edge do computador, conecte o aparelho pela USB e clique em **Instalar o Sinkling**. Funciona no M5StickC Plus e em placas ESP32 genéricas.
+
+Ou compile você mesmo:
 
 ```bash
 git clone https://github.com/ajdamiao/sinkling.git && cd sinkling
