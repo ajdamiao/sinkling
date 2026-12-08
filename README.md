@@ -34,6 +34,7 @@ Sinkling turns an **M5StickC Plus** into a network-wide DNS sinkhole, like [Pi-h
 - [Quick start](#quick-start)
 - [Full setup guide](#full-setup-guide)
 - [Everyday use](#everyday-use)
+- [Other ESP32 boards](#other-esp32-boards)
 - [Troubleshooting](#troubleshooting)
 - [Under the hood](#under-the-hood)
 - [Credits and license](#credits-and-license)
@@ -285,6 +286,27 @@ Blocklists change every week. Once a month, with the M5 on USB, run `./update_li
 
 The dashboard's **Save and download on the M5** button also works without a computer, but it's slower and fits fewer domains.
 
+## Other ESP32 boards
+
+Sinkling was built for the M5StickC Plus, and that is still the main target. It also runs on **any ESP32 with 4 MB of flash** (DevKit, WROOM, WROVER…), without a screen:
+
+| | M5StickC Plus | Generic ESP32 |
+|---|---|---|
+| Ad blocking, 540k+ domains | yes | yes |
+| Web dashboard, setup portal | yes | yes |
+| Mascot | on the screen and in the dashboard | in the dashboard |
+| Buttons | A, B, PWR | BOOT: click pauses, hold 5 s forgets Wi-Fi |
+| Status | screen | LED: slow blink = setup, on = blocking (flickers on each block), off = paused |
+
+Install it from the [website](https://sinkling.ajdamiao.com) (pick **Generic ESP32**) or build it yourself:
+
+```bash
+.venv/bin/pio run -e esp32-generic -t upload
+./update_lists.sh
+```
+
+The LED pin defaults to GPIO 2. Change it in `src/core/config.h` or with `-DSTATUS_LED_PIN=<pin>` (`-1` turns it off). Boards with their own screen would need a new `ui/` and `device/` pair for that hardware.
+
 ## Troubleshooting
 
 | Problem | Fix |
@@ -320,8 +342,8 @@ src/
   dns/                   DNS server (port 53), blocklist lookup and on-device download, default lists
   net/                   Wi-Fi and setup portal, web server and JSON API, device-name discovery
   pet/                   the mascot: names, levels, moods
-  device/                buttons and power (AXP192)
-  ui/                    screen: drawing helpers, sprites, boot and hatch animations, pages
+  device/                the board: m5stick/ (buttons, AXP192 power) and generic/ (BOOT button, LED)
+  ui/                    the screen: m5/ (drawing, sprites, animations, pages) and headless/ (no screen)
 web/                     dashboard, setup portal, styles and translations (HTML/CSS/JS)
   partials/              shared snippets, pulled in with <!--#include partials/NAME.html-->
 tools/

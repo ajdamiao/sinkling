@@ -36,6 +36,7 @@ Sinkling 把 **M5StickC Plus** 变成一个全网 DNS 广告拦截器，就像 [
 - [快速开始](#快速开始)
 - [完整安装指南](#完整安装指南)
 - [日常使用](#日常使用)
+- [其他 ESP32 开发板](#其他-esp32-开发板)
 - [常见问题](#常见问题)
 - [技术细节](#技术细节)
 - [致谢与许可](#致谢与许可)
@@ -287,6 +288,27 @@ nslookup wikipedia.org 192.168.0.5      # 应返回真实 IP（已放行）
 
 控制台中的 **保存并在 M5 上下载** 按钮无需电脑也能更新，但更慢，容纳的域名也更少。
 
+## 其他 ESP32 开发板
+
+Sinkling 为 M5StickC Plus 打造，它仍是主要目标。同时它也能在**任意 4 MB 闪存的 ESP32**（DevKit、WROOM、WROVER…）上无屏幕运行：
+
+| | M5StickC Plus | 普通 ESP32 |
+|---|---|---|
+| 广告拦截，54 万+ 域名 | 支持 | 支持 |
+| 网页控制台、配置门户 | 支持 | 支持 |
+| 吉祥物 | 屏幕和控制台 | 控制台 |
+| 按键 | A、B、PWR | BOOT：单击暂停，按住 5 秒清除 Wi-Fi |
+| 状态 | 屏幕 | LED：慢闪 = 设置模式，常亮 = 拦截中（每次拦截闪一下），熄灭 = 已暂停 |
+
+可在[网站](https://sinkling.ajdamiao.com)安装（选择**普通 ESP32**），或自行编译：
+
+```bash
+.venv/bin/pio run -e esp32-generic -t upload
+./update_lists.sh
+```
+
+LED 默认使用 GPIO 2。可在 `src/core/config.h` 中修改，或使用 `-DSTATUS_LED_PIN=<引脚>`（`-1` 表示关闭）。自带屏幕的开发板需要为该硬件新增一组 `ui/` 和 `device/`。
+
 ## 常见问题
 
 | 问题 | 解决方法 |
@@ -322,8 +344,8 @@ src/
   dns/                   DNS 服务器（53 端口）、拦截列表查找与设备端下载、默认列表
   net/                   Wi-Fi 与配置门户、网页服务器与 JSON API、设备名称识别
   pet/                   吉祥物：名字、等级、心情
-  device/                按键与电源（AXP192）
-  ui/                    屏幕：绘图函数、像素图、开机与孵化动画、各页面
+  device/                开发板：m5stick/（按键、AXP192 电源）和 generic/（BOOT 键、LED）
+  ui/                    屏幕：m5/（绘图、像素图、动画、页面）和 headless/（无屏幕）
 web/                     控制台、配置门户、样式与翻译（HTML/CSS/JS）
   partials/              共享片段，用 <!--#include partials/NAME.html--> 引入
 tools/

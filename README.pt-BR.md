@@ -34,6 +34,7 @@ O Sinkling transforma um **M5StickC Plus** num bloqueador de anúncios por DNS p
 - [Início rápido](#início-rápido)
 - [Guia completo de instalação](#guia-completo-de-instalação)
 - [Uso no dia a dia](#uso-no-dia-a-dia)
+- [Outras placas ESP32](#outras-placas-esp32)
 - [Problemas comuns](#problemas-comuns)
 - [Por dentro](#por-dentro)
 - [Créditos e licença](#créditos-e-licença)
@@ -298,6 +299,27 @@ As listas mudam toda semana. Uma vez por mês, com o M5 no USB, rode `./update_l
 
 O botão **Salvar e baixar no M5** do painel também funciona sem computador, mas é mais lento e cabe menos domínios.
 
+## Outras placas ESP32
+
+O Sinkling foi feito para o M5StickC Plus, e ele continua sendo o alvo principal. Mas também roda em **qualquer ESP32 com 4 MB de flash** (DevKit, WROOM, WROVER…), sem tela:
+
+| | M5StickC Plus | ESP32 genérico |
+|---|---|---|
+| Bloqueio, 540 mil+ domínios | sim | sim |
+| Painel web, portal de configuração | sim | sim |
+| Mascote | na tela e no painel | no painel |
+| Botões | A, B, PWR | BOOT: toque pausa, segurar 5 s esquece o Wi-Fi |
+| Status | tela | LED: piscando devagar = configuração, aceso = bloqueando (pisca a cada bloqueio), apagado = pausado |
+
+Instale pelo [site](https://sinkling.ajdamiao.com) (escolha **ESP32 genérico**) ou compile você mesmo:
+
+```bash
+.venv/bin/pio run -e esp32-generic -t upload
+./update_lists.sh
+```
+
+O LED usa o GPIO 2 por padrão. Mude em `src/core/config.h` ou com `-DSTATUS_LED_PIN=<pino>` (`-1` desliga). Placas com tela própria precisariam de um novo par `ui/` e `device/` para aquele hardware.
+
 ## Problemas comuns
 
 | Problema | Solução |
@@ -333,8 +355,8 @@ src/
   dns/                   servidor DNS (porta 53), busca na blocklist e download no próprio M5, listas padrão
   net/                   Wi-Fi e portal de configuração, servidor web e API JSON, nome dos aparelhos
   pet/                   o mascote: nomes, níveis, humores
-  device/                botões e energia (AXP192)
-  ui/                    tela: funções de desenho, sprites, animações de boot e nascimento, páginas
+  device/                a placa: m5stick/ (botões, energia AXP192) e generic/ (botão BOOT, LED)
+  ui/                    a tela: m5/ (desenho, sprites, animações, páginas) e headless/ (sem tela)
 web/                     painel, portal de configuração, estilos e traduções (HTML/CSS/JS)
   partials/              trechos compartilhados, incluídos com <!--#include partials/NOME.html-->
 tools/
