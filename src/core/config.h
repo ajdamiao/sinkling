@@ -12,6 +12,11 @@
 // Dashboard password until the user changes it (Settings > Password)
 #define DEFAULT_PASSWORD "sinkling"
 
+// Queries per minute a device may send before Sinkling refuses them (Pi-hole uses 1000). 0 = no limit.
+#define RATE_LIMIT     1000
+// Block answers that point (CNAME) to a blocked domain, like Pi-hole's CNAME deep inspection
+#define CNAME_INSPECTION 1
+
 // Time zone (Brazil / Brasilia)
 #define TZ_INFO        "<-03>3"
 
