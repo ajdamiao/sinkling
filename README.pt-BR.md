@@ -145,7 +145,7 @@ O anúncio nunca carrega, porque o aparelho recebe um endereço que não leva a 
 git clone https://github.com/ajdamiao/sinkling.git && cd sinkling
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/pio run -t upload        # grava o firmware
-./atualizar_listas.sh              # baixa, monta e grava as listas (~1 min)
+./update_lists.sh                  # baixa, monta e grava as listas (~1 min)
 ```
 
 Depois, no celular, entre na rede Wi-Fi **`Sinkling`**, escolha a rede da sua casa e coloque o IP que aparece no M5 como **servidor DNS** no roteador. Pronto.
@@ -203,7 +203,7 @@ O computador baixa as 33 listas, junta tudo, remove repetidos e grava o resultad
 
 **macOS / Linux**
 ```bash
-./atualizar_listas.sh
+./update_lists.sh
 ```
 
 **Windows** (troque `COM3` pela sua porta)
@@ -292,7 +292,7 @@ Você também pode abrir o [teste de bloqueio do d3ward](https://d3ward.github.i
 
 ### Mantendo as listas atualizadas
 
-As listas mudam toda semana. Uma vez por mês, com o M5 no USB, rode `./atualizar_listas.sh` de novo. Para adicionar ou remover listas, edite `src/default_lists.h`. As primeiras têm prioridade se o flash encher.
+As listas mudam toda semana. Uma vez por mês, com o M5 no USB, rode `./update_lists.sh` de novo. Para adicionar ou remover listas, edite `src/default_lists.h`. As primeiras têm prioridade se o flash encher.
 
 > O script regrava os liberados a partir de `data/allow.txt`. Copie para esse arquivo os sites que você liberou pelo painel antes de rodar.
 
@@ -341,7 +341,7 @@ tools/build_lists.py     monta a blocklist no computador
 tools/make_fs_image.py   gera a imagem LittleFS
 tools/demo_server.py     roda o painel localmente com dados de demonstração
 tools/readme_assets.py   gera as imagens deste README
-atualizar_listas.sh      baixa + monta + grava as listas
+update_lists.sh          baixa + monta + grava as listas
 ```
 
 </details>

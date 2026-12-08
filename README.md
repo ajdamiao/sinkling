@@ -145,7 +145,7 @@ The ad never loads, because the device gets an address that leads nowhere.
 git clone https://github.com/ajdamiao/sinkling.git && cd sinkling
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/pio run -t upload        # flash the firmware
-./atualizar_listas.sh              # download, build and flash the blocklists (~1 min)
+./update_lists.sh                  # download, build and flash the blocklists (~1 min)
 ```
 
 Then join the **`Sinkling`** Wi-Fi network from your phone, pick your home network, and set the IP shown on the M5 as the **DNS server** on your router. That's it.
@@ -203,7 +203,7 @@ Your computer downloads the 33 lists, merges them, removes duplicates and writes
 
 **macOS / Linux**
 ```bash
-./atualizar_listas.sh
+./update_lists.sh
 ```
 
 **Windows** (replace `COM3` with your port)
@@ -279,7 +279,7 @@ You can also open [d3ward's ad block test](https://d3ward.github.io/toolz/adbloc
 
 ### Keeping the lists fresh
 
-Blocklists change every week. Once a month, with the M5 on USB, run `./atualizar_listas.sh` again. To add or remove lists, edit `src/default_lists.h`. The first lists take priority if the flash fills up.
+Blocklists change every week. Once a month, with the M5 on USB, run `./update_lists.sh` again. To add or remove lists, edit `src/default_lists.h`. The first lists take priority if the flash fills up.
 
 > The script rewrites the allowlist from `data/allow.txt`. Copy any sites you allowed in the dashboard into that file first.
 
@@ -328,7 +328,7 @@ tools/build_lists.py     builds the blocklist on your computer
 tools/make_fs_image.py   builds the LittleFS image
 tools/demo_server.py     runs the dashboard locally with demo data
 tools/readme_assets.py   renders the images in this README
-atualizar_listas.sh      download + build + flash the lists
+update_lists.sh          download + build + flash the lists
 ```
 
 </details>

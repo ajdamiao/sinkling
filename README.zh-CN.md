@@ -147,7 +147,7 @@ Sinkling 第一次启动时，屏幕上会出现一颗蛋：它摇晃、裂开�
 git clone https://github.com/ajdamiao/sinkling.git && cd sinkling
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/pio run -t upload        # 烧录固件
-./atualizar_listas.sh              # 下载、生成并烧录拦截列表（约 1 分钟）
+./update_lists.sh                  # 下载、生成并烧录拦截列表（约 1 分钟）
 ```
 
 然后用手机连接 **`Sinkling`** Wi-Fi，选择你家的网络，再在路由器中把 M5 屏幕上显示的 IP 设为 **DNS 服务器**。完成。
@@ -205,7 +205,7 @@ py -m venv .venv
 
 **macOS / Linux**
 ```bash
-./atualizar_listas.sh
+./update_lists.sh
 ```
 
 **Windows**（把 `COM3` 换成你的端口）
@@ -281,7 +281,7 @@ nslookup wikipedia.org 192.168.0.5      # 应返回真实 IP（已放行）
 
 ### 保持列表更新
 
-拦截列表每周都在变化。建议每月一次，用 USB 连接 M5 后再次运行 `./atualizar_listas.sh`。要增删列表，请编辑 `src/default_lists.h`；闪存满时，排在前面的列表优先。
+拦截列表每周都在变化。建议每月一次，用 USB 连接 M5 后再次运行 `./update_lists.sh`。要增删列表，请编辑 `src/default_lists.h`；闪存满时，排在前面的列表优先。
 
 > 脚本会根据 `data/allow.txt` 重写白名单。运行前，请先把你在控制台中放行的网站复制到该文件。
 
@@ -330,7 +330,7 @@ tools/build_lists.py     在电脑上生成拦截列表
 tools/make_fs_image.py   生成 LittleFS 镜像
 tools/demo_server.py     用演示数据在本地运行控制台
 tools/readme_assets.py   生成本文档中的图片
-atualizar_listas.sh      下载 + 生成 + 烧录列表
+update_lists.sh          下载 + 生成 + 烧录列表
 ```
 
 </details>
