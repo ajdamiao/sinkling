@@ -46,7 +46,9 @@ Sinkling turns an **M5StickC Plus** into a network-wide DNS sinkhole, like [Pi-h
 | **540,000+ blocked domains** | Built from 33 well-known lists (StevenBlack, HaGeZi, AdGuard, firebog, Phishing Army…), the same ones Pi-hole users rely on. |
 | **Whole-home protection** | Works at the DNS level, so it covers every device on your Wi-Fi without apps or extensions. |
 | **A pet that eats ads** | Every install hatches a unique mascot with its own name, 12 body styles, 8 moods and 6 levels. |
-| **Live web dashboard** | 24-hour chart, top blocked domains, query log with device names, allowlist and settings. |
+| **Live web dashboard** | Charts for 24 hours and 30 days, top blocked domains, query log with device names, per-device stats, password protected. |
+| **Your own rules** | Block or allow any domain with one click from the log, wildcards (`*tracker*`), local DNS names and devices that skip filtering. |
+| **DNS cache** | Repeated lookups are answered straight from memory, so pages load faster. |
 | **English, Português, 中文** | Pick the language in the dashboard. It applies to both the dashboard and the M5 screen. |
 | **Guided setup** | A captive portal with QR codes. No code editing, no config files. |
 | **Physical controls** | Pause blocking with one press, turn the screen off, power down. |
@@ -112,12 +114,16 @@ Open `http://sinkling.local` (or the M5's IP) from any device on your network.
 <img src="docs/images/dashboard-en.png" alt="Sinkling web dashboard" width="100%">
 </div>
 
-- **Dashboard.** Queries and blocks for the last 24 hours, an hourly chart, the top blocked domains, recent queries, device health and your mascot.
-- **Log.** The last 40 queries, with a filter to show only blocked ones.
+The dashboard asks for a password. The default is **`sinkling`**: change it in **Settings → Password**. Forgot it? Hold **B** on the M5StickC Plus (or **BOOT** on other boards) for 5 seconds: Wi-Fi and the password go back to setup.
+
+- **Dashboard.** Queries and blocks with a chart for the last 24 hours or 30 days, the top blocked domains, recent queries, device health (including DNS cache hits) and your mascot.
+- **Pause.** Pause blocking for 5 minutes, 30 minutes, 1 hour or until you resume it.
+- **Log.** The last 40 queries, with a filter to show only blocked ones. Each line has an **Allow** or **Block** button.
+- **Devices.** Queries, blocks and block rate for each device. Turn filtering off for one device (a work laptop, for example) and its queries are never blocked.
 - **Device names.** Discovered automatically over mDNS (Apple, Linux) and NetBIOS (Windows). For phones and TVs that hide their name, click **name it**.
-- **Lists.** The blocklist URLs.
-- **Allowlist.** Unblock a site that broke. Its subdomains are unblocked too.
-- **Settings.** Mascot name, style, **Hatch again** (new name), **Reset mascot** (name, style and level start over from zero), language, upstream DNS, restart and reset.
+- **Lists.** The blocklist URLs. Add your own here.
+- **Domains.** Blocked and allowed domains, one per line, with `*` as a wildcard (`ads.*`, `*tracker*`), and local DNS records such as `192.168.0.50 nas.home`.
+- **Settings.** Mascot name and style, **Hatch again**, **Reset mascot**, language, password, automatic list updates (weekly or monthly), backup and restore, upstream DNS, restart and reset.
 
 <div align="center">
 <img src="docs/images/settings-en.png" alt="Settings: mascot name, style and language" width="100%">
@@ -280,11 +286,9 @@ You can also open [d3ward's ad block test](https://d3ward.github.io/toolz/adbloc
 
 ### Keeping the lists fresh
 
-Blocklists change every week. Once a month, with the M5 on USB, run `./update_lists.sh` again. To add or remove lists, edit `src/dns/default_lists.h`. The first lists take priority if the flash fills up.
+Blocklists change every week. Once a month, with the M5 on USB, run `./update_lists.sh` again. It reads your rules, local records, device names and list URLs from the device first and keeps them. Lists you added in the dashboard are included. The first lists take priority if the flash fills up.
 
-> The script rewrites the allowlist from `data/allow.txt`. Copy any sites you allowed in the dashboard into that file first.
-
-The dashboard's **Save and download on the M5** button also works without a computer, but it's slower and fits fewer domains.
+Without a computer, use **Save and download on the M5** in the **Lists** tab, or turn on **Settings → Automatic list updates**. Both download on the device itself, which is slower and fits fewer domains.
 
 ## Other ESP32 boards
 
@@ -315,7 +319,7 @@ The LED pin defaults to GPIO 2. Change it in `src/core/config.h` or with `-DSTAT
 | **The USB port doesn't show up** | Use a data cable. On Windows, install the FTDI driver |
 | **Ads still show on every device** | Your router is also handing out your ISP's IPv6 DNS. See [IPv6 and ads still showing](#ipv6-and-ads-still-showing) |
 | **One device still shows ads** | Turn off Android's *Private DNS* and your browser's *Secure DNS* |
-| **A site or app broke** | Find the domain in the **Log** tab and add it to the **Allowlist** |
+| **A site or app broke** | Find the domain in the **Log** tab and click **Allow** |
 | **The M5 won't join Wi-Fi** | Use a 2.4 GHz network and double-check the password |
 | **YouTube / Instagram ads still play** | This is a limit of every DNS blocker, Pi-hole included: those ads come from the same servers as the videos |
 | **I want to see the device log** | `.venv/bin/pio device monitor` |

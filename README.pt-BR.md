@@ -46,7 +46,9 @@ O Sinkling transforma um **M5StickC Plus** num bloqueador de anúncios por DNS p
 | **Mais de 540 mil domínios bloqueados** | Vindos de 33 listas conhecidas (StevenBlack, HaGeZi, AdGuard, firebog, Phishing Army…), as mesmas usadas no Pi-hole. |
 | **Proteção para a casa toda** | Age no DNS, então vale para todo aparelho no Wi-Fi, sem app nem extensão. |
 | **Um bichinho que come anúncios** | Cada instalação choca um mascote único, com nome próprio, 12 estilos, 8 humores e 6 níveis. |
-| **Painel web ao vivo** | Gráfico de 24h, mais bloqueados, registro de consultas com nome dos aparelhos, liberados e ajustes. |
+| **Painel web ao vivo** | Gráficos de 24 horas e 30 dias, mais bloqueados, registro de consultas com nome dos aparelhos, estatísticas por aparelho e protegido por senha. |
+| **Suas próprias regras** | Bloqueie ou libere qualquer domínio com um clique no registro, curingas (`*tracker*`), nomes DNS locais e aparelhos sem filtro. |
+| **Cache de DNS** | Consultas repetidas são respondidas direto da memória, e as páginas abrem mais rápido. |
 | **English, Português, 中文** | Escolha o idioma no painel. Ele vale para o painel e para a tela do M5. |
 | **Configuração guiada** | Portal de configuração com QR codes. Sem editar código nem arquivos. |
 | **Botões físicos** | Pause o bloqueio com um toque, apague a tela, desligue. |
@@ -112,12 +114,16 @@ Abra `http://sinkling.local` (ou o IP do M5) em qualquer aparelho da rede.
 <img src="docs/images/dashboard-pt.png" alt="Painel web do Sinkling" width="100%">
 </div>
 
-- **Painel.** Consultas e bloqueios das últimas 24h, gráfico por hora, mais bloqueados, consultas recentes, dados do aparelho e o seu mascote.
-- **Registro.** As últimas 40 consultas, com filtro para ver só as bloqueadas.
+O painel pede uma senha. A padrão é **`sinkling`**: troque em **Ajustes → Senha**. Esqueceu? Segure **B** no M5StickC Plus (ou **BOOT** nas outras placas) por 5 segundos: o Wi-Fi e a senha voltam para a configuração inicial.
+
+- **Painel.** Consultas e bloqueios com gráfico das últimas 24 horas ou 30 dias, mais bloqueados, consultas recentes, dados do aparelho (incluindo respostas do cache de DNS) e o seu mascote.
+- **Pausar.** Pausa o bloqueio por 5 minutos, 30 minutos, 1 hora ou até você reativar.
+- **Registro.** As últimas 40 consultas, com filtro para ver só as bloqueadas. Cada linha tem um botão **Liberar** ou **Bloquear**.
+- **Aparelhos.** Consultas, bloqueios e taxa de bloqueio de cada aparelho. Desligue o filtro de um aparelho (um notebook do trabalho, por exemplo) e as consultas dele nunca são bloqueadas.
 - **Nome dos aparelhos.** Descoberto sozinho por mDNS (Apple, Linux) e NetBIOS (Windows). Para celulares e TVs que escondem o nome, clique em **dar nome**.
-- **Listas.** As URLs das listas de bloqueio.
-- **Liberados.** Libera um site que parou de funcionar, e os subdomínios dele também.
-- **Ajustes.** Nome e estilo do mascote, **Chocar de novo** (nome novo), **Apagar mascote** (nome, estilo e nível voltam do zero), idioma, DNS upstream, reiniciar e zerar.
+- **Listas.** As URLs das listas de bloqueio. Adicione as suas aqui.
+- **Domínios.** Domínios bloqueados e liberados, um por linha, com `*` como curinga (`ads.*`, `*tracker*`), e registros DNS locais como `192.168.0.50 nas.casa`.
+- **Ajustes.** Nome e estilo do mascote, **Chocar de novo**, **Apagar mascote**, idioma, senha, atualização automática das listas (semanal ou mensal), backup e restauração, DNS upstream, reiniciar e zerar.
 
 <div align="center">
 <img src="docs/images/settings-pt.png" alt="Ajustes: nome, estilo do mascote e idioma" width="100%">
@@ -293,11 +299,9 @@ Você também pode abrir o [teste de bloqueio do d3ward](https://d3ward.github.i
 
 ### Mantendo as listas atualizadas
 
-As listas mudam toda semana. Uma vez por mês, com o M5 no USB, rode `./update_lists.sh` de novo. Para adicionar ou remover listas, edite `src/dns/default_lists.h`. As primeiras têm prioridade se o flash encher.
+As listas mudam toda semana. Uma vez por mês, com o M5 no USB, rode `./update_lists.sh` de novo. Antes, ele lê do aparelho suas regras, registros locais, nomes dos aparelhos e URLs das listas, e mantém tudo. As listas que você adicionou no painel entram junto. As primeiras têm prioridade se o flash encher.
 
-> O script regrava os liberados a partir de `data/allow.txt`. Copie para esse arquivo os sites que você liberou pelo painel antes de rodar.
-
-O botão **Salvar e baixar no M5** do painel também funciona sem computador, mas é mais lento e cabe menos domínios.
+Sem computador, use **Salvar e baixar no M5** na aba **Listas**, ou ligue **Ajustes → Atualização automática das listas**. Os dois baixam no próprio aparelho, o que é mais lento e cabe menos domínios.
 
 ## Outras placas ESP32
 
@@ -328,7 +332,7 @@ O LED usa o GPIO 2 por padrão. Mude em `src/core/config.h` ou com `-DSTATUS_LED
 | **A porta USB não aparece** | Use um cabo de dados. No Windows, instale o driver FTDI |
 | **Todos os aparelhos ainda mostram anúncios** | O roteador também está entregando o DNS IPv6 do provedor. Veja [IPv6 e anúncios aparecendo](#ipv6-e-anúncios-aparecendo) |
 | **Um aparelho ainda mostra anúncios** | Desative o *DNS privado* do Android e o *DNS seguro* do navegador |
-| **Um site ou app parou de funcionar** | Ache o domínio na aba **Registro** e adicione em **Liberados** |
+| **Um site ou app parou de funcionar** | Ache o domínio na aba **Registro** e clique em **Liberar** |
 | **O M5 não conecta no Wi-Fi** | Use uma rede 2,4 GHz e confira a senha |
 | **Os anúncios do YouTube / Instagram continuam** | É um limite de todo bloqueador por DNS, Pi-hole incluído: esses anúncios vêm dos mesmos servidores que os vídeos |
 | **Quero ver o log do aparelho** | `.venv/bin/pio device monitor` |
