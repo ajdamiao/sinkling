@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generates the README images (docs/images) with the same pixels and text as the firmware.
 
-The mascot bodies are read from src/ui/sprites.cpp; the drawing follows drawPet/pagePet/birth/bootIntro.
+The mascot bodies are read from src/ui/m5/sprites.cpp; the drawing follows drawPet/pagePet/birth/bootIntro.
 The M5 screen only has English and Portuguese (no Chinese font), so the Chinese README uses the English ones.
 
 Requires Pillow and macOS (system fonts).   Usage:  python3 tools/readme_assets.py
@@ -25,8 +25,8 @@ ACC, AMB = (61, 220, 132), (245, 165, 36)
 PINK, BLUE, DEEP, SHELL = (242, 123, 160), (94, 168, 245), (31, 122, 74), (230, 226, 214)
 
 BODIES = [re.findall(r'"([.#+*]{16})"', m) for m in
-          re.findall(r"\{([^{}]*)\},\s*//", (ROOT / "src" / "ui" / "sprites.cpp").read_text().split("PET_BODIES")[1].split("};")[0])]
-assert len(BODIES) == 12 and all(len(b) == 14 for b in BODIES), "could not find the 12 bodies in src/ui/sprites.cpp"
+          re.findall(r"\{([^{}]*)\},\s*//", (ROOT / "src" / "ui" / "m5" / "sprites.cpp").read_text().split("PET_BODIES")[1].split("};")[0])]
+assert len(BODIES) == 12 and all(len(b) == 14 for b in BODIES), "could not find the 12 bodies in src/ui/m5/sprites.cpp"
 
 S = {
     "en": dict(blocking="BLOCKING", paused="PAUSED", nowifi="NO WI-FI", eaten="eaten", level="Guardian", lv="Lv ",

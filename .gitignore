@@ -5,3 +5,4 @@ data/blmeta.txt
 .DS_Store
 __pycache__/
 src/net/web_assets.h
+dist/
