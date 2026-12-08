@@ -3,7 +3,7 @@
 
 Reads the pages from web/ and resolves includes with the same code as tools/embed_web.py,
 so it shows exactly what the firmware serves.
-Usage:  python3 tools/demo_server.py [port] [en|pt|zh]   ->  http://localhost:8053
+Usage:  python3 tools/demo_server.py [port] [en|pt|zh]   ->  http://localhost:8053  (sign-in page: /login)
 """
 import json
 import math
@@ -18,7 +18,10 @@ ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 
 # Rendered on every request, so edits in web/ show up on reload.
-PAGES = {"/": "dashboard.html", "/setup": "portal.html", "/style.css": "style.css", "/i18n.js": "i18n.js"}
+PAGES = {"/": "dashboard.html", "/login": "login.html", "/setup": "portal.html", "/style.css": "style.css", "/i18n.js": "i18n.js"}
+TEXT = {"allow": "", "block": "# examples\nads.example.com\n*tracker*\n", "local": "192.168.0.50 nas.home\n"}
+DEVICES = [["192.168.0.23", "iPhone", 4210, 1032, 0], ["192.168.0.31", "Laptop", 3120, 588, 0],
+           ["192.168.0.40", "Living-room-TV", 1890, 211, 0], ["192.168.0.57", "", 640, 46, 1]]
 LANG = {"l": "en"}
 
 T0 = time.time()
@@ -50,6 +53,7 @@ def stats() -> dict:
         "fu": 2_380_000, "ft": 2_621_440, "lc": 33, "chg": 1,
         "pn": "Mochi", "plv": 4, "pln": "Guardian", "pf": 0.31, "pm": "feliz", "pc": 494,
         "pmod": 0, "lang": LANG["l"], "board": "M5StickC Plus",
+        "pu": 0, "ch": 3_412, "ce": 96, "fw": 5_831, "pd": 1,
         "h": hours, "top": TOP,
         "log": [[d, b, ip, t, (i * 7) % 300, n] for i, (d, b, ip, t, n) in enumerate(LOG)],
     }
@@ -73,9 +77,16 @@ class H(BaseHTTPRequestHandler):
         if path == "/api/lists":
             return self._send(200, json.dumps({"text": "", "st": []}), "application/json")
         if path == "/api/dns":
-            return self._send(200, json.dumps({"d1": "1.1.1.1", "d2": "8.8.8.8"}), "application/json")
-        if path == "/api/allow":
-            return self._send(200, "", "text/plain")
+            return self._send(200, json.dumps({"d1": "1.1.1.1", "d2": "8.8.8.8", "aud": 7}), "application/json")
+        if path in ("/api/allow", "/api/block", "/api/local"):
+            return self._send(200, TEXT[path[5:]], "text/plain")
+        if path == "/api/devices":
+            return self._send(200, json.dumps(DEVICES), "application/json")
+        if path == "/api/auth":
+            return self._send(200, json.dumps({"def": 1, "lock": 0}), "application/json")
+        if path == "/api/history":
+            d = [[int(9000 + 2500 * math.sin(i / 3)), int(1900 + 500 * math.sin(i / 3 + 1))] for i in range(30)]
+            return self._send(200, json.dumps({"ok": 1, "d": d}), "application/json")
         if path in PAGES:
             ctype = "text/css" if path.endswith(".css") else ("application/javascript" if path.endswith(".js") else "text/html")
             return self._send(200, render(PAGES[path], WEB), ctype)

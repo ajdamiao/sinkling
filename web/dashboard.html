@@ -2,8 +2,10 @@
 <meta name=viewport content="width=device-width,initial-scale=1"><title>Sinkling · Dashboard</title>
 <!--#include partials/fonts.html--><link rel=stylesheet href=/style.css><!--#include partials/favicon.html--></head><body><div class=wrap>
 <header><div class=brand><div class=logo><!--#include partials/logo.html--></div><div><h1>Sinkling</h1><span class="muted mono" style="font-size:12px" id=addr>…</span></div></div>
-<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><!--#include partials/github-button.html--><span class=pill id=pill><i></i><span id=pt>…</span></span><button class=pri id=tg onclick=tog()>…</button></div></header>
-<nav aria-label="Sections"><button data-t=dash class=on>Dashboard</button><button data-t=log>Log</button><button data-t=lists>Lists</button><button data-t=allow>Allowlist</button><button data-t=cfg>Settings</button></nav>
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><!--#include partials/github-button.html--><span class=pill id=pill><i></i><span id=pt>…</span></span><div class=pmenu><button class=pri id=tg onclick=tog() aria-haspopup=true aria-expanded=false>…</button>
+<div class=menu id=pmenu hidden><button onclick=pause(5)>5 minutes</button><button onclick=pause(30)>30 minutes</button><button onclick=pause(60)>1 hour</button><button onclick=pause(0)>Until I resume</button></div></div></div></header>
+<div class="card warnc" id=pwwarn style="display:none;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between"><span>You are using the default password. Anyone on your network can open this dashboard.</span><button onclick="go('cfg');$('po').focus()">Change password</button></div>
+<nav aria-label="Sections"><button data-t=dash class=on>Dashboard</button><button data-t=log>Log</button><button data-t=devs>Devices</button><button data-t=lists>Lists</button><button data-t=allow>Domains</button><button data-t=cfg>Settings</button></nav>
 
 <div id=dash class=tab style="display:flex;flex-direction:column;gap:12px">
 <section class=grid>
@@ -13,9 +15,9 @@
 <div class="card stat"><span class=l>Domains on the list</span><span class=v id=dm>–</span><span class=s id=lc></span></div></section>
 <div class=card id=updc style="display:none"><h2>Updating lists on the M5</h2><div class=track><b id=ubar style="width:0"></b></div><span class=muted id=ui></span></div>
 <div class=row>
-<section class="card grow"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px"><h2>Last 24 hours</h2>
+<section class="card grow"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px"><div class=seg role=group aria-label="Period"><button id=r24 class=on onclick=rng(0)>Last 24 hours</button><button id=r30 onclick=rng(1)>Last 30 days</button></div>
 <div class=legend><span><i style="background:#2C3038"></i>Queries</span><span><i style="background:#3DDC84"></i>Blocked</span></div></div>
-<div class=chart id=chart role=img aria-label="Queries and blocks per hour"></div><div class=axis id=axis></div></section>
+<div class=chart id=chart role=img aria-label="Queries and blocks over time"></div><div class=axis id=axis></div></section>
 <section class="card side"><h2>Top blocked</h2><div id=top style="display:flex;flex-direction:column;gap:14px"></div></section></div>
 <div class=row>
 <section class="card grow"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Recent queries</h2><a href=# onclick="go('log');return false" class=muted style="font-size:13px">See full log →</a></div>
@@ -34,7 +36,11 @@
 
 <div id=log class=tab style="display:none"><section class=card><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><h2>Query log</h2>
 <label style="display:flex;align-items:center;gap:8px;margin:0"><input type=checkbox id=ob style="width:auto"> blocked only</label></div>
-<div class=tbl><table><thead><tr><th>Domain</th><th>Type</th><th>Device</th><th>Client</th><th>Status</th><th style="text-align:right">Ago</th></tr></thead><tbody id=lg></tbody></table></div></section></div>
+<div class=tbl><table><thead><tr><th>Domain</th><th>Type</th><th>Device</th><th>Client</th><th>Status</th><th style="text-align:right">Ago</th><th></th></tr></thead><tbody id=lg></tbody></table></div></section></div>
+
+<div id=devs class=tab style="display:none"><section class=card><h2>Devices</h2>
+<p class=muted style="margin:0">Devices that used Sinkling since it started. Turn filtering off for a device to never block its queries. Devices are recognized by IP, so give them a fixed IP on your router.</p>
+<div class=tbl><table><thead><tr><th>Device</th><th>Client</th><th style="text-align:right">Queries</th><th style="text-align:right">Blocked</th><th style="text-align:right">Rate</th><th style="text-align:right">Filtering</th></tr></thead><tbody id=dv></tbody></table></div></section></div>
 
 <div id=lists class=tab style="display:none;flex-direction:column;gap:12px"><section class=card><h2>Blocklists</h2>
 <p class=muted style="margin:0"><span>Recommended: with the M5 on USB, run</span> <span class=mono>./update_lists.sh</span> <span>on your computer. It builds everything in about a minute and fits more domains. The button below downloads straight to the M5 (slower, fits fewer).</span></p>
@@ -42,8 +48,13 @@
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class=pri onclick=saveL(0)>Save</button><button onclick=saveL(1)>Save and download on the M5</button></div></section>
 <section class=card><div class=tbl><table><thead><tr><th>List</th><th>Status</th><th style="text-align:right">Domains</th></tr></thead><tbody id=ls></tbody></table></div></section></div>
 
-<div id=allow class=tab style="display:none"><section class=card><h2>Allowed domains</h2><p class=muted style="margin:0">One per line. Also allows every subdomain.</p>
-<textarea id=at aria-label="Allowed domains"></textarea><div><button class=pri onclick=saveA()>Save</button></div></section></div>
+<div id=allow class=tab style="display:none;flex-direction:column;gap:12px"><div class=row>
+<section class="card side"><h2>Blocked domains</h2><p class=muted style="margin:0">One per line. Blocks the domain and its subdomains. Use * as a wildcard: <span class=mono>ads.*</span>, <span class=mono>*tracker*</span>.</p>
+<textarea id=bt2 aria-label="Blocked domains"></textarea><div><button class=pri onclick="saveT('block','bt2')">Save</button></div></section>
+<section class="card side"><h2>Allowed domains</h2><p class=muted style="margin:0">One per line. Allows the domain and its subdomains, even if a list or a rule blocks them. * works here too.</p>
+<textarea id=at aria-label="Allowed domains"></textarea><div><button class=pri onclick="saveT('allow','at')">Save</button></div></section></div>
+<section class=card><h2>Local DNS records</h2><p class=muted style="margin:0">Names that Sinkling answers itself, one per line: IP and name. Example: <span class=mono>192.168.0.50 nas.home</span></p>
+<textarea id=lr aria-label="Local DNS records" style="min-height:140px"></textarea><div><button class=pri onclick="saveT('local','lr')">Save</button></div></section></div>
 
 <div id=cfg class=tab style="display:none;flex-direction:column;gap:12px">
 <section class=card><h2>Mascot</h2>
@@ -55,6 +66,17 @@
 <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button type=button class=warn onclick="wipe()">Reset mascot</button><span class=muted style="font-size:13px">Erases name, style and level and starts over from zero. Network stats are kept.</span></div></section>
 <section class=card><h2>Language</h2><label for=lng style="margin:0">Dashboard and M5 screen</label><!--#include partials/lang-select.html-->
 <p class=muted style="margin:0;font-size:13px">The M5 screen has no Chinese font, so it shows English when 中文 is selected.</p></section>
+<section class=card><h2>Password</h2>
+<form onsubmit="return spw(event)" style="display:flex;flex-direction:column;gap:8px"><input type=text name=username autocomplete=username value=sinkling hidden><div class=grid>
+<div><label for=po>Current password</label><input id=po type=password autocomplete=current-password required></div>
+<div><label for=pn1>New password</label><input id=pn1 type=password autocomplete=new-password minlength=4 maxlength=64 required></div>
+<div><label for=pn2>Repeat the new password</label><input id=pn2 type=password autocomplete=new-password minlength=4 maxlength=64 required></div></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class=pri type=submit>Change password</button><button type=button onclick="post('/api/logout').then(()=>location.reload())">Sign out</button></div></form></section>
+<section class=card><h2>Automatic list updates</h2><label for=aud style="margin:0">Download the blocklists again</label>
+<select id=aud onchange="post('/api/autoupdate',{d:this.value})" style="max-width:320px"><option value=0>Never</option><option value=7>Every week</option><option value=30>Every month</option></select>
+<p class=muted style="margin:0;font-size:13px">Downloads straight to the device, which fits fewer domains than the update_lists.sh script.</p></section>
+<section class=card><h2>Backup</h2><p class=muted style="margin:0">Saves settings, rules, local records, device names and lists to a file. Wi-Fi and the password are not included.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><a class=btn href=/api/backup download=sinkling-backup.txt>Download backup</a><button onclick="$('rf').click()">Restore backup</button><input type=file id=rf accept=".txt,text/plain" hidden onchange=restore(this)></div></section>
 <section class=card><h2>Upstream DNS</h2>
 <div class=grid><div><label for=d1>Primary</label><input id=d1 class=mono></div><div><label for=d2>Secondary</label><input id=d2 class=mono></div></div>
 <p class=muted style="margin:0;font-size:13px">1.1.1.1 Cloudflare · 8.8.8.8 Google · 9.9.9.9 Quad9 · 94.140.14.14 AdGuard</p><div><button class=pri onclick=saveD()>Save DNS</button></div></section>
@@ -69,7 +91,10 @@ const $=i=>document.getElementById(i),AC='#3DDC84',AM='#F5A524';
 const T={1:'A',28:'AAAA',5:'CNAME',12:'PTR',15:'MX',16:'TXT',33:'SRV',65:'HTTPS',64:'SVCB',6:'SOA',2:'NS'};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ago=s=>s<60?s+'s':s<3600?Math.floor(s/60)+'min':s<86400?Math.floor(s/3600)+'h':Math.floor(s/86400)+'d';
-const post=(u,b)=>fetch(u,{method:'POST',body:b?new URLSearchParams(b):null});
+// any 401 means the session ended: go back to the sign-in page
+const chk=r=>{if(r.status==401){location.reload();throw 0}return r};
+const get=u=>fetch(u).then(chk);
+const post=(u,b)=>fetch(u,{method:'POST',body:b?new URLSearchParams(b):null}).then(chk);
 // mascot: the same 12 bodies as the firmware
 const B=[['..##........##..','.####......####.','.##############.','################','################','################','################','################','.##############.','.##############.','..############..','...##########...','.....######.....','.......##.......'],
 ['......####......','....########....','...##########...','..############..','.##############.','.##############.','################','################','################','################','################','.##############.','.##.###..###.##.','................'],
@@ -92,31 +117,54 @@ function mdls(){$('mdls').innerHTML=B.map((_,i)=>`<button type=button class="mdl
 document.querySelectorAll('#mdls canvas').forEach((c,i)=>pet(c,i))}
 function go(n){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.t==n));
 document.querySelectorAll('.tab').forEach(x=>x.style.display=x.id==n?'flex':'none');
-if(n=='lists')loadL();if(n=='allow')loadA();if(n=='cfg'){loadD();mdls()}}
+if(n=='lists')loadL();if(n=='allow')loadA();if(n=='devs')loadV();if(n=='cfg'){loadD();mdls()}}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
-function row(e,age){return `<tr><td class=d>${esc(e[0])}</td><td class=muted>${T[e[3]]||e[3]}</td><td><button class="nm${e[5]?'':' no'}" onclick="ren('${e[2]}','${esc(e[5]).replace(/'/g,'')}')" title="${t('Click to name it')}">${e[5]?esc(e[5]):t('name it')}</button></td><td class="muted d">${e[2]}</td><td style="${age?'':'text-align:right;'}color:${e[1]?AC:'#8B9099'};font-weight:500">${e[1]?t('Blocked'):t('Allowed')}</td>${age?`<td class=muted style="text-align:right">${ago(e[4])}</td>`:''}</tr>`}
+function act(e){return e[0]=='(root)'?'':`<td style="text-align:right"><button class=sm onclick="rule('${e[1]?'allow':'block'}','${esc(e[0])}')">${t(e[1]?'Allow':'Block')}</button></td>`}
+function row(e,age){return `<tr><td class=d>${esc(e[0])}</td><td class=muted>${T[e[3]]||e[3]}</td><td><button class="nm${e[5]?'':' no'}" onclick="ren('${e[2]}','${esc(e[5]).replace(/'/g,'')}')" title="${t('Click to name it')}">${e[5]?esc(e[5]):t('name it')}</button></td><td class="muted d">${e[2]}</td><td style="${age?'':'text-align:right;'}color:${e[1]?AC:'#8B9099'};font-weight:500">${e[1]?t('Blocked'):t('Allowed')}</td>${age?`<td class=muted style="text-align:right">${ago(e[4])}</td>`+act(e):''}</tr>`}
 function draw(){const j=J;if(!j)return;
 $('addr').textContent=j.ip+' · sinkling.local';
-$('pill').style.color=j.en?AC:AM;$('pt').textContent=t(j.en?'Blocking on':'Paused');$('tg').textContent=t(j.en?'Pause blocking':'Resume blocking');
-let q=0,b=0,mx=1;j.h.forEach(h=>{q+=h[0];b+=h[1];mx=Math.max(mx,h[0])});
+$('pill').style.color=j.en?AC:AM;$('pt').textContent=j.en?t('Blocking on'):t('Paused')+(j.pu?' · '+left(j.pu):'');$('tg').textContent=t(j.en?'Pause blocking':'Resume blocking');
+$('pwwarn').style.display=j.pd?'flex':'none';
+let q=0,b=0;j.h.forEach(h=>{q+=h[0];b+=h[1]});
 $('q24').textContent=N(q);$('qt').textContent=t('total')+': '+N(j.q);$('b24').textContent=N(b);$('b24').style.color=j.en?AC:'#8B9099';$('bt').textContent=t('total')+': '+N(j.b);
 $('pc').textContent=F(q?100*b/q:0,1)+'%';$('dm').textContent=N(j.dom);$('lc').textContent=j.lc+' '+t('lists');
-$('chart').innerHTML=j.h.map(h=>`<div style="height:${Math.max(2,Math.round(h[0]/mx*180))}px"><b style="height:${h[0]?Math.round(h[1]/h[0]*100):0}%"></b></div>`).join('');
-const H=new Date().getHours(),hh=k=>String((H-k+24)%24).padStart(2,'0')+'h';$('axis').innerHTML=[23,18,12,6].map(k=>`<span>${hh(k)}</span>`).join('')+`<span>${t('now')}</span>`;
+chart();
 const tm=j.top.length?j.top[0][1]:1;$('top').innerHTML=j.top.slice(0,6).map(x=>`<div style="display:flex;flex-direction:column;gap:6px"><div class=kv><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:Inter,sans-serif;font-size:13px">${esc(x[0])}</span><span class=muted>${N(x[1])}</span></div><div class=track><b style="width:${Math.round(x[1]/tm*100)}%"></b></div></div>`).join('')||`<span class=muted>${t('nothing blocked yet')}</span>`;
 $('rec').innerHTML=j.log.slice(0,7).map(e=>row(e,0)).join('')||`<tr><td class=muted>${t('no queries yet')}</td></tr>`;
 $('lg').innerHTML=j.log.filter(e=>!$('ob').checked||e[1]).map(e=>row(e,1)).join('');
-const dv=[[t('Board'),j.board||'M5StickC Plus'],['IP',j.ip],['Upstream',j.us],['Wi-Fi',j.rssi+' dBm']];if(j.bat>=0)dv.push([t('Battery'),j.bat+'%'+(j.chg?' · '+t('charging'):'')]);dv.push([t('Free memory'),N(Math.round(j.heap/1024))+' KB'],[t('Uptime'),ago(j.up)]);
+const dv=[[t('Board'),j.board||'M5StickC Plus'],['IP',j.ip],['Upstream',j.us],[t('Answered from cache'),j.ch+j.fw?N(j.ch)+' · '+F(100*j.ch/(j.ch+j.fw),0)+'%':'0'],['Wi-Fi',j.rssi+' dBm']];if(j.bat>=0)dv.push([t('Battery'),j.bat+'%'+(j.chg?' · '+t('charging'):'')]);dv.push([t('Free memory'),N(Math.round(j.heap/1024))+' KB'],[t('Uptime'),ago(j.up)]);
 $('dev').innerHTML=dv.map(k=>`<div class=kv><span class=muted>${k[0]}</span><span>${esc(k[1])}</span></div>`).join('');
 $('fl').textContent=F(j.fu/1048576,2)+' / '+F(j.ft/1048576,2)+' MB';$('flb').style.width=Math.round(100*j.fu/j.ft)+'%';
 if(j.pn!==undefined){$('pn').textContent=j.pn;$('plv').textContent=t('Lv')+' '+j.plv+' · '+LV[L][j.plv-1]+' · '+MN[L][j.pmod];$('pbar').style.width=Math.round(j.pf*100)+'%';$('pcomb').textContent=N(j.pc)+' '+t('possible names');
 if(j.pmod!=PM){PM=j.pmod;pet($('pcv'),PM);if($('cfg').style.display!='none')mdls()}}
 $('lsum').textContent=j.lc+' '+t('lists')+' · '+(j.lu>1?t('updated')+' '+new Date(j.lu*1000).toLocaleString(LOC[L],{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):t('never updated'));
 $('updc').style.display=j.upd?'flex':'none';if(j.upd){$('ubar').style.width=(100*j.ul/Math.max(1,j.nl))+'%';$('ui').textContent=`${t('list')} ${j.ul}/${j.nl} · ${j.un} · ${N(j.ua)} ${t('read')}`}}
-async function st(){try{J=await(await fetch('/api/stats')).json();if(J.lang&&J.lang!=L)setLang(J.lang,0);draw()}catch(e){}}
+const left=s=>s<60?s+'s':s<3600?Math.ceil(s/60)+' min':Math.floor(s/3600)+'h '+String(Math.ceil(s%3600/60)).padStart(2,'0');
+let R=0,HD=null,HT=0;
+function rng(r){R=r;$('r24').classList.toggle('on',!r);$('r30').classList.toggle('on',!!r);if(r&&Date.now()-HT>60000)loadH();else chart()}
+async function loadH(){HT=Date.now();try{HD=await(await get('/api/history')).json()}catch(e){}chart()}
+// bars: queries (grey) with the blocked share (green) inside
+function chart(){if(!J)return;const d=R&&HD?HD.d:J.h;let mx=1;d.forEach(h=>mx=Math.max(mx,h[0]));
+$('chart').innerHTML=d.map(h=>`<div style="height:${Math.max(2,Math.round(h[0]/mx*180))}px" title="${N(h[0])} / ${N(h[1])}"><b style="height:${h[0]?Math.round(h[1]/h[0]*100):0}%"></b></div>`).join('');
+if(R){const dd=k=>{const x=new Date(Date.now()-k*864e5);return x.toLocaleDateString(LOC[L],{day:'2-digit',month:'2-digit'})};$('axis').innerHTML=[29,22,15,8].map(k=>`<span>${dd(k)}</span>`).join('')+`<span>${t('today')}</span>`;
+if(HD&&!HD.ok)$('axis').innerHTML=`<span>${t('Waiting for the clock to sync…')}</span>`}
+else{const H=new Date().getHours(),hh=k=>String((H-k+24)%24).padStart(2,'0')+'h';$('axis').innerHTML=[23,18,12,6].map(k=>`<span>${hh(k)}</span>`).join('')+`<span>${t('now')}</span>`}}
+async function st(){try{J=await(await get('/api/stats')).json();if(R&&Date.now()-HT>60000)loadH();if(J.lang&&J.lang!=L)setLang(J.lang,0);draw()}catch(e){}}
 window.onLang=()=>{draw();if($('cfg').style.display!='none')mdls()};
 setInterval(st,2000);st();if(location.hash.length>1)go(location.hash.slice(1));
-function tog(){post('/api/toggle').then(st)}
+function menu(o){$('pmenu').hidden=!o;$('tg').setAttribute('aria-expanded',o)}
+function tog(){if(J&&!J.en){post('/api/toggle').then(st);return}menu($('pmenu').hidden)}
+function pause(m){menu(0);post('/api/toggle',{m}).then(st)}
+document.addEventListener('click',e=>{if(!e.target.closest('.pmenu'))menu(0)});
+document.addEventListener('keydown',e=>{if(e.key=='Escape')menu(0)});
+function rule(a,d){if(confirm(t(a=='allow'?'Always allow':'Always block')+' '+d+'?'))post('/api/rule',{a,d}).then(()=>alert(t('Saved!')))}
+async function loadV(){const d=await(await get('/api/devices')).json();
+$('dv').innerHTML=d.map(c=>`<tr><td><button class="nm${c[1]?'':' no'}" onclick="ren('${c[0]}','${esc(c[1]).replace(/'/g,'')}');setTimeout(loadV,500)">${c[1]?esc(c[1]):t('name it')}</button></td><td class="muted d">${c[0]}</td><td class=muted style="text-align:right">${N(c[2])}</td><td style="text-align:right;color:${AC}">${N(c[3])}</td><td class=muted style="text-align:right">${F(c[2]?100*c[3]/c[2]:0,1)}%</td><td style="text-align:right"><button class="sm${c[4]?' warn':''}" onclick="byp('${c[0]}',${c[4]?0:1})" aria-pressed=${!c[4]}>${t(c[4]?'Off':'On')}</button></td></tr>`).join('')||`<tr><td class=muted>${t('no queries yet')}</td></tr>`}
+function byp(ip,on){if(on&&!confirm(t('Turn filtering off for')+' '+ip+'? '+t('Ads will show on this device.')))return;post('/api/bypass',{ip,on}).then(loadV)}
+function spw(e){e.preventDefault();if($('pn1').value!=$('pn2').value){alert(t('The new passwords do not match'));return false}
+post('/api/password',{old:$('po').value,new:$('pn1').value}).then(async r=>{if(r.ok){alert(t('Password changed'));['po','pn1','pn2'].forEach(i=>$(i).value='');st()}else alert(r.status==403?t('Wrong current password'):t('Use 4 to 64 characters'))});return false}
+function restore(i){const f=i.files[0];if(!f)return;f.text().then(x=>{if(!confirm(t('Restore this backup? Rules and settings are replaced and the device restarts.')))return;
+post('/api/restore',{t:x}).then(r=>alert(r.ok?t('Restoring… the device restarts.'):t('This file is not a Sinkling backup')))});i.value=''}
 function pclean(v){return v.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\x20-\x7e]/g,'').trim().slice(0,18)}
 function pren(e){e.preventDefault();const n=pclean($('pin').value);if(!n)return false;post('/api/pet',{n}).then(()=>{$('pin').value='';st()});return false}
 function prnd(){post('/api/pet',{rnd:1}).then(st)}
@@ -124,11 +172,11 @@ function hatch(){if(confirm(t('Hatch a new mascot? The M5 restarts and the egg h
 function wipe(){if(confirm(t('Erase your mascot? Its name, style and level start over from zero, and a new egg hatches. This cannot be undone.'))){post('/api/pet',{reset:'all'});alert(t('Restarting…'))}}
 function pmod(i){PM=i;mdls();pet($('pcv'),i);post('/api/pet',{m:i}).then(st)}
 function ren(ip,cur){const n=prompt(t('Name for device')+' '+ip+' '+t('(leave empty for automatic):'),cur);if(n!==null)post('/api/name',{ip,n}).then(st)}
-async function loadL(){const j=await(await fetch('/api/lists')).json();$('lt').value=j.text;
+async function loadL(){const j=await(await get('/api/lists')).json();$('lt').value=j.text;
 $('ls').innerHTML=j.st.map(s=>`<tr><td class=d>${esc(s[0])}</td><td style="color:${s[1]==200?AC:AM}">${s[1]==200?'OK':s[1]==-2?t('no space'):t('error')+' '+s[1]}</td><td class=muted style="text-align:right">${N(s[2])}</td></tr>`).join('')||`<tr><td class=muted>${t('Lists written from the computer. Status shows here when the M5 downloads by itself.')}</td></tr>`}
 function saveL(u){post('/api/lists',{t:$('lt').value}).then(()=>{if(u&&confirm(t('Download to the M5 now? It takes a few minutes and replaces the current list.')))post('/api/update');else alert(t('Saved!'))})}
-async function loadA(){$('at').value=await(await fetch('/api/allow')).text()}
-function saveA(){post('/api/allow',{t:$('at').value}).then(()=>alert(t('Saved!')))}
-async function loadD(){const j=await(await fetch('/api/dns')).json();$('d1').value=j.d1;$('d2').value=j.d2}
+async function loadA(){[['allow','at'],['block','bt2'],['local','lr']].forEach(async x=>$(x[1]).value=await(await get('/api/'+x[0])).text())}
+function saveT(u,id){post('/api/'+u,{t:$(id).value}).then(()=>alert(t('Saved!')))}
+async function loadD(){const j=await(await get('/api/dns')).json();$('d1').value=j.d1;$('d2').value=j.d2;$('aud').value=[0,7,30].includes(j.aud)?j.aud:0}
 function saveD(){post('/api/dns',{d1:$('d1').value,d2:$('d2').value}).then(r=>alert(r.ok?t('Saved!'):t('Invalid DNS')))}
 </script></body></html>
