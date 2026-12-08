@@ -52,6 +52,8 @@ Sinkling turns an **M5StickC Plus** into a network-wide DNS sinkhole, like [Pi-h
 | **Live web dashboard** | Charts for 24 hours and 30 days, top blocked domains, query log with device names, per-device stats, password protected. |
 | **Your own rules** | Block or allow any domain with one click from the log, wildcards (`*tracker*`), local DNS names and devices that skip filtering. |
 | **DNS cache** | Repeated lookups are answered straight from memory, so pages load faster. |
+| **Pi-hole-grade DNS** | CNAME inspection (catches trackers hidden behind a site's own address), DNS over TCP, a per-device rate limit, and the signals that turn off Firefox's encrypted DNS and iCloud Private Relay so those devices keep using Sinkling. |
+| **Groups and schedules** | Block sites only for some devices, all day or at set times (bedtime, homework). Devices are recognized by MAC address, so it keeps working when their IP changes. |
 | **English, Português, 中文** | Pick the language in the dashboard. It applies to both the dashboard and the M5 screen. |
 | **Guided setup** | A captive portal with QR codes. No code editing, no config files. |
 | **Physical controls** | Pause blocking with one press, turn the screen off, power down. |
@@ -119,13 +121,14 @@ Open `http://sinkling.local` (or the M5's IP) from any device on your network.
 
 The dashboard asks for a password. The default is **`sinkling`**: change it in **Settings → Password**. Forgot it? Hold **B** on the M5StickC Plus (or **BOOT** on other boards) for 5 seconds: Wi-Fi and the password go back to setup.
 
-- **Dashboard.** Queries and blocks with a chart for the last 24 hours or 30 days, the top blocked domains, recent queries, device health (including DNS cache hits) and your mascot.
+- **Dashboard.** Queries and blocks with a chart for the last 24 hours or 30 days, query types, where answers came from (blocked, cache, local, upstream), the top blocked domains, recent queries, device health and your mascot.
 - **Pause.** Pause blocking for 5 minutes, 30 minutes, 1 hour or until you resume it.
-- **Log.** The last 40 queries, with a filter to show only blocked ones. Each line has an **Allow** or **Block** button.
-- **Devices.** Queries, blocks and block rate for each device. Turn filtering off for one device (a work laptop, for example) and its queries are never blocked.
+- **Log.** The last 150 queries. Search by domain, filter by device or show only blocked ones. Each line has an **Allow** or **Block** button. Queries blocked through a CNAME are marked as such.
+- **Devices.** Queries, blocks, block rate and MAC address for each device. Turn filtering off for one device (a work laptop, for example) and its queries are never blocked.
+- **Block sites.** Type a site or pick a popular one (YouTube, TikTok, Instagram, Roblox…). Apply it to everyone or to a group of devices, all day or only at certain times.
 - **Device names.** Discovered automatically over mDNS (Apple, Linux) and NetBIOS (Windows). For phones and TVs that hide their name, click **name it**.
 - **Lists.** The blocklist URLs. Add your own here.
-- **Domains.** Blocked and allowed domains, one per line, with `*` as a wildcard (`ads.*`, `*tracker*`), and local DNS records such as `192.168.0.50 nas.home`.
+- **Domains.** Blocked and allowed domains, one per line, with `*` as a wildcard (`ads.*`, `*tracker*`), and local DNS records such as `192.168.0.50 nas.home` or aliases such as `files.home nas.home`.
 - **Settings.** Mascot name and style, **Hatch again**, **Reset mascot**, language, password, automatic list updates (weekly or monthly), backup and restore, upstream DNS, restart and reset.
 
 <div align="center">

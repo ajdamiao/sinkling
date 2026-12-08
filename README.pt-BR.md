@@ -52,6 +52,8 @@ O Sinkling transforma um **M5StickC Plus** num bloqueador de anúncios por DNS p
 | **Painel web ao vivo** | Gráficos de 24 horas e 30 dias, mais bloqueados, registro de consultas com nome dos aparelhos, estatísticas por aparelho e protegido por senha. |
 | **Suas próprias regras** | Bloqueie ou libere qualquer domínio com um clique no registro, curingas (`*tracker*`), nomes DNS locais e aparelhos sem filtro. |
 | **Cache de DNS** | Consultas repetidas são respondidas direto da memória, e as páginas abrem mais rápido. |
+| **DNS no nível do Pi-hole** | Inspeção de CNAME (pega rastreadores escondidos atrás do endereço do próprio site), DNS por TCP, limite de consultas por aparelho e os sinais que desligam o DNS criptografado do Firefox e o Private Relay do iCloud, para esses aparelhos continuarem usando o Sinkling. |
+| **Grupos e horários** | Bloqueie sites só para alguns aparelhos, o dia todo ou em certos horários (hora de dormir, de estudar). Os aparelhos são reconhecidos pelo endereço MAC, então continua funcionando quando o IP muda. |
 | **English, Português, 中文** | Escolha o idioma no painel. Ele vale para o painel e para a tela do M5. |
 | **Configuração guiada** | Portal de configuração com QR codes. Sem editar código nem arquivos. |
 | **Botões físicos** | Pause o bloqueio com um toque, apague a tela, desligue. |
@@ -119,13 +121,14 @@ Abra `http://sinkling.local` (ou o IP do M5) em qualquer aparelho da rede.
 
 O painel pede uma senha. A padrão é **`sinkling`**: troque em **Ajustes → Senha**. Esqueceu? Segure **B** no M5StickC Plus (ou **BOOT** nas outras placas) por 5 segundos: o Wi-Fi e a senha voltam para a configuração inicial.
 
-- **Painel.** Consultas e bloqueios com gráfico das últimas 24 horas ou 30 dias, mais bloqueados, consultas recentes, dados do aparelho (incluindo respostas do cache de DNS) e o seu mascote.
+- **Painel.** Consultas e bloqueios com gráfico das últimas 24 horas ou 30 dias, tipos de consulta, de onde vieram as respostas (bloqueio, cache, local, DNS de saída), mais bloqueados, consultas recentes, dados do aparelho e o seu mascote.
 - **Pausar.** Pausa o bloqueio por 5 minutos, 30 minutos, 1 hora ou até você reativar.
-- **Registro.** As últimas 40 consultas, com filtro para ver só as bloqueadas. Cada linha tem um botão **Liberar** ou **Bloquear**.
-- **Aparelhos.** Consultas, bloqueios e taxa de bloqueio de cada aparelho. Desligue o filtro de um aparelho (um notebook do trabalho, por exemplo) e as consultas dele nunca são bloqueadas.
+- **Registro.** As últimas 150 consultas. Busque por domínio, filtre por aparelho ou veja só as bloqueadas. Cada linha tem um botão **Liberar** ou **Bloquear**. Consultas bloqueadas por CNAME aparecem marcadas.
+- **Aparelhos.** Consultas, bloqueios, taxa de bloqueio e endereço MAC de cada aparelho. Desligue o filtro de um aparelho (um notebook do trabalho, por exemplo) e as consultas dele nunca são bloqueadas.
+- **Bloquear sites.** Digite um site ou escolha um popular (YouTube, TikTok, Instagram, Roblox…). Aplique para todos ou para um grupo de aparelhos, o dia todo ou só em certos horários.
 - **Nome dos aparelhos.** Descoberto sozinho por mDNS (Apple, Linux) e NetBIOS (Windows). Para celulares e TVs que escondem o nome, clique em **dar nome**.
 - **Listas.** As URLs das listas de bloqueio. Adicione as suas aqui.
-- **Domínios.** Domínios bloqueados e liberados, um por linha, com `*` como curinga (`ads.*`, `*tracker*`), e registros DNS locais como `192.168.0.50 nas.casa`.
+- **Domínios.** Domínios bloqueados e liberados, um por linha, com `*` como curinga (`ads.*`, `*tracker*`), e registros DNS locais como `192.168.0.50 nas.casa` ou apelidos como `arquivos.casa nas.casa`.
 - **Ajustes.** Nome e estilo do mascote, **Chocar de novo**, **Apagar mascote**, idioma, senha, atualização automática das listas (semanal ou mensal), backup e restauração, DNS upstream, reiniciar e zerar.
 
 <div align="center">
