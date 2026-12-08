@@ -19,7 +19,9 @@
 #include "device/buttons.h"
 #include "dns/blocklist.h"
 #include "dns/dnsproxy.h"
+#include "dns/groups.h"
 #include "dns/local.h"
+#include "net/arp.h"
 #include "net/names.h"
 #include "net/web.h"
 #include "net/wifi.h"
@@ -50,6 +52,7 @@ static void startRun() {
   Net::setOwnDns(d1);
   Auth::begin();
   Local::begin();
+  Groups::begin();
   DNSP::setBypass(App::prefs.getString("byp", ""));
   DNSP::start(d1, d2);
   Net::startServices();
@@ -139,6 +142,7 @@ void loop() {
   } else {
     Web::loop();
     Names::loop();
+    Arp::loop();
     if (!App::guideDone && St::clientSeen) {  // first query from another device: the DNS is set up
       App::guideDone = true;
       App::prefs.putBool("guide", true);
