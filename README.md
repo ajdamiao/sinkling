@@ -313,11 +313,27 @@ The LED pin defaults to GPIO 2. Change it in `src/core/config.h` or with `-DSTAT
 |---|---|
 | **Websites stopped loading** | The M5 is off or its IP changed. Remove the custom DNS on your router, then bring the M5 back or update the IP |
 | **The USB port doesn't show up** | Use a data cable. On Windows, install the FTDI driver |
-| **One device still shows ads** | Turn off Android's *Private DNS* and your browser's *Secure DNS*. The device may also be using your ISP's IPv6 DNS |
+| **Ads still show on every device** | Your router is also handing out your ISP's IPv6 DNS. See [IPv6 and ads still showing](#ipv6-and-ads-still-showing) |
+| **One device still shows ads** | Turn off Android's *Private DNS* and your browser's *Secure DNS* |
 | **A site or app broke** | Find the domain in the **Log** tab and add it to the **Allowlist** |
 | **The M5 won't join Wi-Fi** | Use a 2.4 GHz network and double-check the password |
 | **YouTube / Instagram ads still play** | This is a limit of every DNS blocker, Pi-hole included: those ads come from the same servers as the videos |
 | **I want to see the device log** | `.venv/bin/pio device monitor` |
+
+### IPv6 and ads still showing
+
+Sinkling answers DNS over IPv4. Many routers (most ISP routers included) also announce the ISP's DNS servers over IPv6, and phones and computers prefer those. Their queries then skip Sinkling and ads load as before.
+
+To check on a Mac, run `scutil --dns | grep nameserver`. If IPv6 addresses show up before Sinkling's IP, this is the cause.
+
+Fix it on the router, in the IPv6 / LAN IPv6 settings:
+
+1. Turn off the IPv6 DNS announcement (often called *DHCPv6 DNS*, *RDNSS* or *IPv6 DNS server*), or set it to manual and leave it empty.
+2. If the router has no such option, turn off IPv6 on the LAN.
+
+Then reconnect each device to Wi-Fi.
+
+You do not need an IPv6 address for Sinkling: queries sent to it over IPv4 still return IPv6 addresses, so IPv6 websites keep working. Blocked domains get `0.0.0.0` and `::`.
 
 ## Under the hood
 

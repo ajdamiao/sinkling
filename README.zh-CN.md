@@ -315,11 +315,27 @@ LED 默认使用 GPIO 2。可在 `src/core/config.h` 中修改，或使用 `-DST
 |---|---|
 | **网页打不开了** | M5 关机或 IP 变了。先在路由器中取消自定义 DNS，再开启 M5 或更新 IP |
 | **USB 端口没有出现** | 换一根数据线。Windows 请安装 FTDI 驱动 |
-| **某台设备仍有广告** | 关闭 Android 的 *私人 DNS* 和浏览器的 *安全 DNS*。设备也可能在使用运营商的 IPv6 DNS |
+| **所有设备仍有广告** | 路由器同时在下发运营商的 IPv6 DNS。参见 [IPv6 与广告仍然出现](#ipv6-与广告仍然出现) |
+| **某台设备仍有广告** | 关闭 Android 的 *私人 DNS* 和浏览器的 *安全 DNS* |
 | **某个网站或应用出问题** | 在 **日志** 中找到对应域名，加入 **白名单** |
 | **M5 连不上 Wi-Fi** | 使用 2.4 GHz 网络并检查密码 |
 | **YouTube / Instagram 广告仍在** | 这是所有 DNS 拦截器（包括 Pi-hole）的限制：这些广告与视频来自同一服务器 |
 | **想查看设备日志** | `.venv/bin/pio device monitor` |
+
+### IPv6 与广告仍然出现
+
+Sinkling 通过 IPv4 提供 DNS。许多路由器（包括大多数运营商路由器）还会通过 IPv6 通告运营商的 DNS 服务器，而手机和电脑会优先使用它们。这样查询就绕过了 Sinkling，广告照常加载。
+
+在 Mac 上可运行 `scutil --dns | grep nameserver` 检查。如果 IPv6 地址排在 Sinkling 的 IP 之前，原因就在这里。
+
+在路由器的 IPv6 / LAN IPv6 设置中解决：
+
+1. 关闭 IPv6 DNS 通告（常见名称为 *DHCPv6 DNS*、*RDNSS* 或 *IPv6 DNS 服务器*），或设为手动并留空。
+2. 如果路由器没有该选项，关闭 LAN 的 IPv6。
+
+然后让各设备重新连接 Wi-Fi。
+
+无需为 Sinkling 设置 IPv6 地址：通过 IPv4 发给它的查询同样会返回 IPv6 地址，IPv6 网站照常可用。被拦截的域名返回 `0.0.0.0` 和 `::`。
 
 ## 技术细节
 

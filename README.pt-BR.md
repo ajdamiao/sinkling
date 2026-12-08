@@ -326,11 +326,27 @@ O LED usa o GPIO 2 por padrão. Mude em `src/core/config.h` ou com `-DSTATUS_LED
 |---|---|
 | **Os sites pararam de abrir** | O M5 desligou ou mudou de IP. Tire o DNS personalizado do roteador, depois ligue o M5 ou ajuste o IP |
 | **A porta USB não aparece** | Use um cabo de dados. No Windows, instale o driver FTDI |
-| **Um aparelho ainda mostra anúncios** | Desative o *DNS privado* do Android e o *DNS seguro* do navegador. O aparelho também pode estar usando o DNS IPv6 do provedor |
+| **Todos os aparelhos ainda mostram anúncios** | O roteador também está entregando o DNS IPv6 do provedor. Veja [IPv6 e anúncios aparecendo](#ipv6-e-anúncios-aparecendo) |
+| **Um aparelho ainda mostra anúncios** | Desative o *DNS privado* do Android e o *DNS seguro* do navegador |
 | **Um site ou app parou de funcionar** | Ache o domínio na aba **Registro** e adicione em **Liberados** |
 | **O M5 não conecta no Wi-Fi** | Use uma rede 2,4 GHz e confira a senha |
 | **Os anúncios do YouTube / Instagram continuam** | É um limite de todo bloqueador por DNS, Pi-hole incluído: esses anúncios vêm dos mesmos servidores que os vídeos |
 | **Quero ver o log do aparelho** | `.venv/bin/pio device monitor` |
+
+### IPv6 e anúncios aparecendo
+
+O Sinkling responde DNS pelo IPv4. Muitos roteadores (incluindo a maioria dos roteadores de operadora) também anunciam pelo IPv6 os servidores de DNS do provedor, e celulares e computadores dão preferência a eles. Aí as consultas passam por fora do Sinkling e os anúncios carregam normalmente.
+
+Para conferir no Mac, rode `scutil --dns | grep nameserver`. Se aparecerem endereços IPv6 antes do IP do Sinkling, o problema é esse.
+
+Resolva no roteador, nas configurações de IPv6 / LAN IPv6:
+
+1. Desative o anúncio de DNS pelo IPv6 (costuma se chamar *DHCPv6 DNS*, *RDNSS* ou *servidor DNS IPv6*), ou deixe em manual e vazio.
+2. Se o roteador não tiver essa opção, desligue o IPv6 na rede interna (LAN).
+
+Depois, reconecte cada aparelho ao Wi-Fi.
+
+Não é preciso dar um endereço IPv6 ao Sinkling: as consultas feitas a ele pelo IPv4 continuam devolvendo endereços IPv6, então os sites em IPv6 seguem funcionando. Domínios bloqueados recebem `0.0.0.0` e `::`.
 
 ## Por dentro
 
