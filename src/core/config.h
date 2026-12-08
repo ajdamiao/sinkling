@@ -9,12 +9,15 @@
 #define DEFAULT_DNS1   "1.1.1.1"
 #define DEFAULT_DNS2   "8.8.8.8"
 
+// Dashboard password until the user changes it (Settings > Password)
+#define DEFAULT_PASSWORD "sinkling"
+
 // Time zone (Brazil / Brasilia)
 #define TZ_INFO        "<-03>3"
 
 // Update the lists on the M5 itself every N days (0 = off).
 // Recommended: build them on a computer with tools/build_lists.py (fits more and is much faster).
-#define AUTO_UPDATE_DAYS 0
+#define AUTO_UPDATE_DAYS 0   // default for the dashboard setting (0 = off, 7 = weekly, 30 = monthly)
 
 // If stuck in setup mode with a saved network and nobody connects, retry after (ms)
 #define PORTAL_RETRY_MS (5UL * 60UL * 1000UL)

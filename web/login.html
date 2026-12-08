@@ -1,0 +1,19 @@
+<!doctype html><html lang=en><head><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1"><title>Sinkling · Sign in</title>
+<!--#include partials/fonts.html--><link rel=stylesheet href=/style.css><!--#include partials/favicon.html--></head><body><div class=wrap style="max-width:420px;min-height:100vh;justify-content:center">
+<header><div class=brand><div class=logo><!--#include partials/logo.html--></div><h1>Sinkling</h1></div><!--#include partials/lang-select.html--></header>
+<form class=card onsubmit="return login(event)"><h2>Sign in to the dashboard</h2>
+<input type=text name=username autocomplete=username value=sinkling hidden><div><label for=pw>Password</label><input id=pw type=password autocomplete=current-password autofocus required></div>
+<p class=muted id=hint style="margin:0;font-size:13px;display:none"><span>Default password:</span> <span class=mono>sinkling</span>. <span>Change it in Settings.</span></p>
+<p id=err style="margin:0;font-size:13px;color:var(--am);display:none"></p>
+<button class=pri type=submit>Sign in</button>
+<p class=muted style="margin:0;font-size:12px">Forgot it? Hold the device's Wi-Fi reset button for 5 seconds (B on the M5StickC Plus, BOOT on other boards). Wi-Fi and the password go back to setup.</p></form>
+<!--#include partials/footer.html--></div>
+<script>window.LOGIN=1</script><script src=/i18n.js></script>
+<script>
+const $=i=>document.getElementById(i);
+fetch('/api/auth').then(r=>r.json()).then(j=>{if(j.def)$('hint').style.display='block'}).catch(()=>{});
+async function login(e){e.preventDefault();const r=await fetch('/api/login',{method:'POST',body:new URLSearchParams({p:$('pw').value})});
+if(r.ok){location.replace('/');return false}
+const w=+(await r.text())||0;$('err').textContent=w?t('Too many attempts. Try again in')+' '+w+' s':t('Wrong password');$('err').style.display='block';$('pw').select();return false}
+</script></body></html>
