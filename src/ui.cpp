@@ -1,4 +1,4 @@
-// Telas do M5StickC Plus no visual do redesign (canvas "Sinkling - Redesign").
+// M5StickC Plus screens in the redesign look (canvas "Sinkling - Redesign").
 #include "ui.h"
 #include <M5Unified.h>
 #include <WiFi.h>
@@ -12,8 +12,8 @@
 
 namespace UI {
 
-// ---------- paleta (do canvas) ----------
-static const uint16_t C_BG    = 0x0000;                          // #050607 -> preto
+// ---------- palette (from the canvas) ----------
+static const uint16_t C_BG    = 0x0000;                          // #050607 -> black
 static const uint16_t C_TXT   = lgfx::color565(0xEC, 0xED, 0xEF);
 static const uint16_t C_MUT   = lgfx::color565(0x8B, 0x90, 0x99);
 static const uint16_t C_DIM   = lgfx::color565(0x5A, 0x5F, 0x68);
@@ -23,9 +23,9 @@ static const uint16_t C_SURF  = lgfx::color565(0x13, 0x15, 0x19);
 static const uint16_t C_ACC   = lgfx::color565(0x3D, 0xDC, 0x84);
 static const uint16_t C_AMB   = lgfx::color565(0xF5, 0xA5, 0x24);
 
-// ---------- fontes ----------
-#define F_MICRO (&fonts::Font0)               // rotulos 8px
-#define F_SMALL (&fonts::DejaVu9)             // texto 9px
+// ---------- fonts ----------
+#define F_MICRO (&fonts::Font0)               // 8px labels
+#define F_SMALL (&fonts::DejaVu9)             // 9px text
 #define F_BODY  (&fonts::DejaVu12)
 #define F_TITLE (&fonts::FreeSansBold9pt7b)
 #define F_MID   (&fonts::FreeSansBold12pt7b)
@@ -41,7 +41,7 @@ static uint8_t            bright = 90;
 static const char* GITHUB = "https://github.com/ajdamiao";
 static const char* HANDLE = "@ajdamiao";
 
-// ---------- utilitarios ----------
+// ---------- utilities ----------
 static String fmtPt(uint32_t n) {  // 48213 -> "48.213"
   char b[16];
   snprintf(b, sizeof(b), "%u", n);
@@ -97,12 +97,12 @@ static String fit(String s, int w, const lgfx::IFont* f) {
 }
 static int tw(const String& s, const lgfx::IFont* f) { g->setFont(f); return g->textWidth(s); }
 
-// barra superior: rotulo em caixa alta (com ponto opcional) + lado direito
+// top bar: uppercase label (with optional dot) + right side
 static void topBar(const char* label, uint16_t col, int dot, const String& right, bool handle = false) {
   int x = 10;
-  if (dot == 1) { g->fillCircle(12, 11, 2, col); x = 18; }        // ponto redondo (ativo)
-  if (dot == 2) { g->fillRect(10, 9, 5, 5, col); x = 18; }        // quadrado (pausado)
-  if (dot == 3) { g->drawCircle(12, 11, 2, col); x = 18; }        // aro (esperando)
+  if (dot == 1) { g->fillCircle(12, 11, 2, col); x = 18; }        // round dot (active)
+  if (dot == 2) { g->fillRect(10, 9, 5, 5, col); x = 18; }        // square (paused)
+  if (dot == 3) { g->drawCircle(12, 11, 2, col); x = 18; }        // ring (waiting)
   text(x, 8, label, col, F_MICRO);
   text(230, 8, right, C_MUT, F_MICRO, top_right);
   if (handle) text(230 - tw(right, F_MICRO) - 6, 8, HANDLE, C_TXT, F_MICRO, top_right);
@@ -135,17 +135,17 @@ void setBrightness(uint8_t b) { bright = b; M5.Display.setBrightness(b); }
 void clear() { g->fillScreen(C_BG); }
 void present() { if (hasSprite) cv.pushSprite(0, 0); }
 
-// desenhados mais abaixo (secao do mascote)
+// drawn further below (mascot section)
 static void drawPet(int ox, int oy, int px, Pet::Mood m, bool blink, uint32_t frame, float reveal = 1.0f);
 static void drawEgg(int ox, int oy, int px, int cracks, int split);
 
-// ======================= animacao de inicializacao =======================
-// escudo do logo (viewBox 24x24), amostrado como polilinha
+// ======================= boot animation =======================
+// logo shield (viewBox 24x24), sampled as a polyline
 struct Pt { float x, y; };
 static Pt   shield[40];
 static int  shieldN = 0;
 static float shieldLen = 0;
-static const float LS = 1.6f, LX = 120 - 12 * LS, LY = 22;   // escala/posicao do logo
+static const float LS = 1.6f, LX = 120 - 12 * LS, LY = 22;   // logo scale/position
 
 static void bez(Pt p0, Pt p1, Pt p2, Pt p3, int steps) {
   for (int i = 1; i <= steps; i++) {
@@ -181,14 +181,14 @@ static const Pt checkPts[3] = {{9, 12}, {11, 14}, {15, 10}};
 static const float checkLen = 2.828f + 5.657f;
 
 static void drawLogo(float shieldF, float checkF, float glowF) {
-  if (glowF > 0 && glowF < 1) {  // pulso: circulo que cresce e apaga
+  if (glowF > 0 && glowF < 1) {  // pulse: circle that grows and fades
     float r = 8 + glowF * 22;
     g->fillCircle(120, LY + 12 * LS, r, mix(C_BG, C_ACC, 0.45f * (1 - glowF)));
   }
   polyPartial(shield, shieldN, shieldLen, shieldF, C_ACC);
   if (checkF > 0) polyPartial(checkPts, 3, checkLen, checkF, C_ACC);
 }
-// "by @ajdamiao" centralizado no rodape, com fade (f 0..1)
+// "by @ajdamiao" centered in the footer, with fade (f 0..1)
 static void byline(float f) {
   if (f <= 0) return;
   const char* by = "by ";
@@ -196,7 +196,7 @@ static void byline(float f) {
   text(x, 122, by, mix(C_BG, C_MUT, f), F_MICRO);
   text(x + w1, 122, HANDLE, mix(C_BG, C_ACC, f), F_MICRO);
 }
-static float s_bar = 0;  // posicao atual da barra (animada)
+static float s_bar = 0;  // current bar position (animated)
 
 static void drawBootFrame(float titleF, float bar, const char* msg, uint16_t msgCol) {
   clear();
@@ -216,7 +216,7 @@ static void drawBootFrame(float titleF, float bar, const char* msg, uint16_t msg
 
 void bootIntro() {
   buildShield();
-  // escudo se desenha -> vira o Nulo (ou o ovo) -> acorda e pula -> nome -> assinatura
+  // shield draws itself -> turns into Nulo (or the egg) -> wakes up and jumps -> name -> signature
   const bool egg = Pet::needsBirth();
   uint32_t t0 = millis();
   for (;;) {
@@ -225,8 +225,8 @@ void bootIntro() {
     float sF = std::min(1.0f, t / 700.0f);
     sF = 1 - (1 - sF) * (1 - sF);
     float gF = t < 650 ? 0 : std::min(1.0f, (t - 650) / 450.0f);
-    float fade = t < 900 ? 0 : std::min(1.0f, (t - 900) / 400.0f);   // escudo some
-    float rev = t < 900 ? 0 : std::min(1.0f, (t - 900) / 600.0f);    // mascote surge
+    float fade = t < 900 ? 0 : std::min(1.0f, (t - 900) / 400.0f);   // shield fades out
+    float rev = t < 900 ? 0 : std::min(1.0f, (t - 900) / 600.0f);    // mascot appears
     float tF = t < 1800 ? 0 : std::min(1.0f, (t - 1800) / 400.0f);
     float bF = t < 2200 ? 0 : std::min(1.0f, (t - 2200) / 350.0f);
     if (gF > 0 && gF < 1) g->fillCircle(120, LY + 12 * LS, 8 + gF * 22, mix(C_BG, C_ACC, 0.45f * (1 - gF)));
@@ -251,7 +251,7 @@ void bootIntro() {
 
 void bootStatus(const char* msg, float frac, bool done) {
   float from = s_bar;
-  for (int i = 1; i <= 10; i++) {  // barra desliza ate o novo valor
+  for (int i = 1; i <= 10; i++) {  // bar slides to the new value
     float k = i / 10.0f;
     k = 1 - (1 - k) * (1 - k);
     drawBootFrame(1, from + (frac - from) * k, msg, done ? C_ACC : C_MUT);
@@ -269,7 +269,7 @@ void fadeIn() {
   M5.Display.setBrightness(bright);
 }
 
-// ======================= configuracao (portal) =======================
+// ======================= setup (portal) =======================
 void drawPortal(int pg, const String& failSsid) {
   clear();
   if (pg == 0) {
@@ -316,7 +316,7 @@ void drawUpdating() {
   text(10, 118, BL::fsFull ? T("flash full, finishing", "flash cheio, finalizando") : T("basic blocking active", "bloqueio basico ativo"), C_MUT, F_MICRO);
 }
 
-// ======================= Nulo (mascote) =======================
+// ======================= Nulo (mascot) =======================
 static const uint16_t C_PINK = lgfx::color565(0xF2, 0x7B, 0xA0);
 static const uint16_t C_BLUE = lgfx::color565(0x5E, 0xA8, 0xF5);
 static const uint16_t C_DEEP = lgfx::color565(0x1F, 0x7A, 0x4A);
@@ -335,7 +335,7 @@ static const char* const PET_BODIES[Pet::MODELS][14] = {
   {"...*........*...", "....#......#....", ".....#....#.....", "################", "#++++++++++++++#", "#++++++++++++++#", "#++++++++++++++#", "#++++++++++++++#", "#++++++++++++++#", "#++++++++++++++#", "#++++++++++++++#", "################", ".##..........##.", ".##..........##."},  // tv
 };
 
-// grade de 20x16; o corpo (16x14) comeca em (2,1)
+// 20x16 grid; the body (16x14) starts at (2,1)
 static void drawPet(int ox, int oy, int px, Pet::Mood m, bool blink, uint32_t frame, float reveal) {
   uint16_t body = m == Pet::PAUSADO ? C_AMB : (m == Pet::SEMWIFI ? C_MUT : C_ACC);
   auto A = [&](int x, int y, uint16_t c) { g->fillRect(ox + x * px, oy + y * px, px, px, c); };
@@ -348,12 +348,12 @@ static void drawPet(int ox, int oy, int px, Pet::Mood m, bool blink, uint32_t fr
   for (int y = 0; y < 14; y++)
     for (int x = 0; x < 16; x++) {
       char ch = shape[y][x];
-      if (reveal < 1 && hypotf(x - 7.5f, y - 6.5f) / 10.6f > reveal) continue;  // surge de dentro para fora
+      if (reveal < 1 && hypotf(x - 7.5f, y - 6.5f) / 10.6f > reveal) continue;  // reveals from the inside out
       if (ch == '#') B(x, y, body);
       else if (ch == '+') B(x, y, shade);
       else if (ch == '*') B(x, y, C_AMB);
     }
-  if (reveal < 1) return;  // rosto so depois do corpo completo
+  if (reveal < 1) return;  // face only after the body is complete
   const uint16_t O = C_BG;
   auto happyEyes = [&] { B(5, 4, O); B(4, 5, O); B(6, 5, O); B(10, 4, O); B(9, 5, O); B(11, 5, O); };
   auto flatEyes = [&] { R(4, 5, 5, 5, O); R(10, 5, 11, 5, O); };
@@ -396,14 +396,14 @@ static void drawPet(int ox, int oy, int px, Pet::Mood m, bool blink, uint32_t fr
       if (frame % 2) { A(1, 3, C_TXT); A(0, 4, C_TXT); A(1, 4, C_TXT); A(2, 4, C_TXT); A(1, 5, C_TXT); A(18, 10, C_TXT); }
       else { A(18, 9, C_TXT); A(17, 10, C_TXT); A(18, 10, C_TXT); A(19, 10, C_TXT); A(18, 11, C_TXT); A(1, 4, C_TXT); }
       break;
-    default:  // feliz
+    default:  // happy
       if (blink) flatEyes();
       else { R(4, 4, 5, 5, O); R(10, 4, 11, 5, O); B(5, 4, C_TXT); B(11, 4, C_TXT); }
       B(6, 8, O); B(9, 8, O); B(7, 9, O); B(8, 9, O);
   }
 }
 
-// quebra a fala em ate 2 linhas
+// wrap the speech into up to 2 lines
 static int wrap2(const String& s, int w, String out[2]) {
   out[0] = ""; out[1] = "";
   g->setFont(F_SMALL);
@@ -412,7 +412,7 @@ static int wrap2(const String& s, int w, String out[2]) {
   for (int i = 0; i < (int)s.length(); i++) {
     if (s[i] == ' ' && g->textWidth(s.substring(0, i)) <= w) cut = i;
   }
-  if (cut <= 0) {  // palavra longa (dominio): corta no limite
+  if (cut <= 0) {  // long word (domain): cut at the limit
     cut = s.length();
     while (cut > 1 && g->textWidth(s.substring(0, cut)) > w) cut--;
     out[0] = s.substring(0, cut);
@@ -467,7 +467,7 @@ static void pagePet() {
   text(184, 118, String(T("Lv ", "Nv ")) + String(lv), C_MUT, F_MICRO, top_right);
 }
 
-// ---------- nascimento (primeiro launch) ----------
+// ---------- birth (first launch) ----------
 static const char* const EGG[14] = {
   "....####....", "...######...", "..########..", ".##########.", ".##########.", "############", "############",
   "############", "############", "############", ".##########.", ".##########.", "..########..", "....####....",
@@ -493,7 +493,7 @@ void birth(const String& name) {
   const int ex = 120 - 6 * PX, ey = 20;
   uint32_t t0 = millis();
   M5.Display.setBrightness(bright);
-  // 1) ovo balancando, cada vez mais forte, e rachando
+  // 1) egg wobbling, harder and harder, and cracking
   for (;;) {
     uint32_t t = millis() - t0;
     if (t > 2800) break;
@@ -506,7 +506,7 @@ void birth(const String& name) {
     present();
     delay(16);
   }
-  // 2) casca abre com um clarao
+  // 2) shell opens with a flash
   t0 = millis();
   for (;;) {
     uint32_t t = millis() - t0;
@@ -517,9 +517,9 @@ void birth(const String& name) {
     present();
     delay(16);
   }
-  // 3) Nulo aparece e o nome e digitado
+  // 3) Nulo appears and the name is typed out
   t0 = millis();
-  const int px = ex - 4 * PX;  // grade do mascote tem 20 colunas
+  const int px = ex - 4 * PX;  // mascot grid is 20 columns wide
   for (;;) {
     uint32_t t = millis() - t0;
     if (t > 5200) break;
@@ -542,7 +542,7 @@ void birth(const String& name) {
   M5.Display.setBrightness(0);
 }
 
-// ======================= paginas =======================
+// ======================= pages =======================
 static void pageDash() {
   bool en = St::enabled;
   topBar(en ? T("BLOCKING", "BLOQUEANDO") : T("PAUSED", "PAUSADO"), en ? C_ACC : C_AMB, en ? 1 : 2, battery(), true);
@@ -556,7 +556,7 @@ static void pageDash() {
     St::lastBlocked(last, sizeof(last));
     String l = String("> ") + (last[0] ? last : T("none yet", "nenhum ainda"));
     int w = tw(l, F_SMALL), off = 0;
-    if (w > 220) {  // rola de um lado para o outro
+    if (w > 220) {  // scrolls back and forth
       int span = w - 220 + 40, p = (millis() / 35) % (span * 2);
       off = constrain((p < span ? p : span * 2 - p) - 20, 0, w - 220);
     }
@@ -638,7 +638,7 @@ void drawPage(int page) {
   }
 }
 
-// ======================= sobreposicoes =======================
+// ======================= overlays =======================
 void overlayToast(const String& msg, bool good) {
   uint16_t c = good ? C_ACC : C_AMB;
   g->fillRoundRect(20, 44, 200, 46, 8, C_SURF);

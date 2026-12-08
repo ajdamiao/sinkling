@@ -1,4 +1,4 @@
-# Um dominio por linha. Libera tambem os subdominios.
+# One domain per line. Subdomains are allowed too.
 clients1.google.com
 clients2.google.com
 clients3.google.com

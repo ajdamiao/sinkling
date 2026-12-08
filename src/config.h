@@ -1,20 +1,20 @@
 #pragma once
 
-// Nome da rede criada para configuracao (captive portal)
+// Name of the network created for setup (captive portal)
 #define AP_SSID        "Sinkling"
-// Nome na rede: http://sinkling.local
+// Network hostname: http://sinkling.local
 #define HOSTNAME       "sinkling"
 
-// DNS upstream padrao (pode ser trocado no painel web)
+// Default upstream DNS (can be changed in the web dashboard)
 #define DEFAULT_DNS1   "1.1.1.1"
 #define DEFAULT_DNS2   "8.8.8.8"
 
-// Fuso horario (Brasil / Brasilia)
+// Time zone (Brazil / Brasilia)
 #define TZ_INFO        "<-03>3"
 
-// Atualiza as listas no proprio M5 a cada N dias (0 = desligado).
-// Recomendado: montar no PC com tools/build_lists.py (cabe mais e e muito mais rapido).
+// Update the lists on the M5 itself every N days (0 = off).
+// Recommended: build them on a computer with tools/build_lists.py (fits more and is much faster).
 #define AUTO_UPDATE_DAYS 0
 
-// Se ficar no modo configuracao com rede salva e ninguem conectar, tenta de novo apos (ms)
+// If stuck in setup mode with a saved network and nobody connects, retry after (ms)
 #define PORTAL_RETRY_MS (5UL * 60UL * 1000UL)

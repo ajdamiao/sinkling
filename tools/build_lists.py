@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Monta a blocklist no Mac e gera a pasta data/ para gravar no flash do M5.
+"""Builds the blocklist on the computer and generates the data/ folder to flash to the M5.
 
-Uso:  .venv/bin/python tools/build_lists.py      (depois: pio run -t uploadfs)
+Usage:  .venv/bin/python tools/build_lists.py      (then: pio run -t uploadfs)
 
-Mesmo formato do firmware: hash FNV-1a 64 -> 6 bits = balde (/bl/00../bl/3f),
-32 bits gravados ordenados (uint32 little-endian). Remove subdominios redundantes
-(o M5 bloqueia por sufixo), entao cabem mais listas.
+Same format as the firmware: FNV-1a 64 hash -> 6 bits = bucket (/bl/00../bl/3f),
+32 bits stored sorted (uint32 little-endian). Removes redundant subdomains
+(the M5 blocks by suffix), so more lists fit.
 """
 import os, re, ssl, struct, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -14,7 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HDR = os.path.join(ROOT, "src", "default_lists.h")
 DATA = os.path.join(ROOT, "data")
 NB = 64
-MAX_ENTRIES = int(os.environ.get("MAX_ENTRIES", "560000"))  # limite do flash (~2.5MB)
+MAX_ENTRIES = int(os.environ.get("MAX_ENTRIES", "560000"))  # flash limit (~2.5MB)
 SKIP = {"localhost.localdomain", "local.host"}
 VALID = re.compile(r"^[a-z0-9._-]+$")
 
@@ -81,7 +81,7 @@ def fetch(url):
 
 def main():
     urls = [l.strip() for l in section("DEFAULT_LISTS").splitlines() if l.strip().startswith(("http://", "https://"))]
-    print(f"Baixando {len(urls)} listas...")
+    print(f"Downloading {len(urls)} lists...")
     with ThreadPoolExecutor(8) as ex:
         res = list(ex.map(lambda u: (u, *_try(u)), urls))
 
@@ -89,18 +89,18 @@ def main():
     for d in builtin():
         d = valid(d)
         if d: chosen.add(d)
-    for url, text, err in res:  # ordem = prioridade
+    for url, text, err in res:  # order = priority
         if err:
-            report.append((url, "ERRO " + err, 0, 0)); continue
+            report.append((url, "ERROR " + err, 0, 0)); continue
         doms = set(parse(text))
         trial = chosen | doms
         n = len(compress(trial))
         if n > MAX_ENTRIES:
-            # adiciona so o que couber (na ordem da lista)
+            # add only what fits (in list order)
             before = len(compress(chosen)); room = MAX_ENTRIES - before
             add = [d for d in parse(text) if d not in chosen][: max(0, room)]
             chosen |= set(add)
-            report.append((url, "PARCIAL (flash cheio)", len(doms), len(add)))
+            report.append((url, "PARTIAL (flash full)", len(doms), len(add)))
             continue
         report.append((url, "OK", len(doms), n - len(compress(chosen))))
         chosen = trial
@@ -126,8 +126,8 @@ def main():
 
     w = max(len(u) for u, *_ in report)
     for u, st, n, added in report:
-        print(f"  {st:22} +{added:>7} novos  ({n:>7} na lista)  {u[-70:]}")
-    print(f"\nTotal: {total:,} dominios ({total*4/1048576:.2f} MB) em {DATA}/bl")
+        print(f"  {st:22} +{added:>7} new  ({n:>7} in list)  {u[-70:]}")
+    print(f"\nTotal: {total:,} domains ({total*4/1048576:.2f} MB) in {DATA}/bl")
 
 def _try(u):
     try: return fetch(u), None
@@ -135,7 +135,7 @@ def _try(u):
 
 _cache = {}
 def compress(s):
-    """Remove dominios cujo 'pai' ja esta no conjunto (o M5 casa por sufixo)."""
+    """Removes domains whose 'parent' is already in the set (the M5 matches by suffix)."""
     key = id(s), len(s)
     if key in _cache: return _cache[key]
     out = set()

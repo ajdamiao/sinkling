@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Gera as imagens do README (docs/images) com os mesmos pixels e textos do firmware.
+"""Generates the README images (docs/images) with the same pixels and text as the firmware.
 
-Os corpos do mascote sao lidos de src/ui.cpp; o desenho segue drawPet/pagePet/birth/bootIntro.
-A tela do M5 so tem ingles e portugues (sem fonte chinesa), entao o README em chines usa as de ingles.
+The mascot bodies are read from src/ui.cpp; the drawing follows drawPet/pagePet/birth/bootIntro.
+The M5 screen only has English and Portuguese (no Chinese font), so the Chinese README uses the English ones.
 
-Requer Pillow e macOS (fontes do sistema).   Uso:  python3 tools/readme_assets.py
-Os prints do painel sao feitos com tools/demo_server.py + um navegador headless.
+Requires Pillow and macOS (system fonts).   Usage:  python3 tools/readme_assets.py
+The dashboard screenshots are taken with tools/demo_server.py + a headless browser.
 """
 import math
 import re
@@ -204,7 +204,7 @@ def save_gif(frames, step, path):
     pal[0].save(path, save_all=True, append_images=pal[1:], duration=step, loop=0, optimize=True, disposal=1)
 
 
-# ---------- ovo e nascimento ----------
+# ---------- egg and birth ----------
 EGG = ["....####....", "...######...", "..########..", ".##########.", ".##########.", "############", "############",
        "############", "############", "############", ".##########.", ".##########.", "..########..", "....####...."]
 CRACK = [(0, 7), (1, 6), (2, 7), (3, 8), (4, 7), (5, 6), (6, 7), (7, 8), (8, 7), (9, 6), (10, 7), (11, 8)]
@@ -246,7 +246,7 @@ def birth_frames(lang, name="Mochi", s=2, fps=20):
     return frames, step
 
 
-# ---------- animacao de inicio (bootIntro + bootStatus) ----------
+# ---------- boot animation (bootIntro + bootStatus) ----------
 def shield_pts():
     pts = [(12, 3), (19, 6), (19, 12)]
 
@@ -370,7 +370,7 @@ def main():
         save_gif([bezel(f) for f in frames], step, OUT / f"birth-{lang}.gif")
         frames, step = boot_frames(lang)
         save_gif([bezel(f) for f in frames], step, OUT / f"boot-{lang}.gif")
-    # os 12 estilos (sem texto: serve para todos os idiomas)
+    # the 12 styles (no text: works for every language)
     cell, gap = 200, 20
     sheet = Image.new("RGB", (6 * cell + 7 * gap, 2 * 168 + 3 * gap), PAGE)
     for i in range(12):

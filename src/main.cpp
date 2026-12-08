@@ -1,7 +1,7 @@
-// Sinkling - "Pi-hole de bolso" para M5StickC Plus 1.1
-//  [A] (botao M5 na frente)  -> ativa / pausa o bloqueio
-//  [B] (botao lateral)       -> troca de tela  | segurar 5s -> esquece o Wi-Fi
-//  [PWR] (lateral esquerdo)  -> liga/desliga a tela
+// Sinkling - "pocket Pi-hole" for the M5StickC Plus 1.1
+//  [A] (front M5 button)     -> enable / pause blocking
+//  [B] (side button)         -> next screen  | hold 5s -> forget Wi-Fi
+//  [PWR] (left side)         -> screen on/off
 #include <M5Unified.h>
 #include <WiFi.h>
 #include <WebServer.h>
@@ -44,7 +44,7 @@ static uint32_t savedQ = 0, savedB = 0;
 
 static const uint8_t BRIGHT = 90;
 
-// ======================= utilitarios =======================
+// ======================= utilities =======================
 static String jsonEsc(const String& s) {
   String o;
   o.reserve(s.length() + 8);
@@ -108,7 +108,7 @@ static void forgetWifi() {
   ESP.restart();
 }
 
-// ======================= desenho =======================
+// ======================= drawing =======================
 static void draw() {
   lastDraw = millis();
   if (!screenOn) return;
@@ -127,7 +127,7 @@ static void draw() {
   UI::present();
 }
 
-// ======================= botoes =======================
+// ======================= buttons =======================
 static void powerOff() {
   saveStats(true);
   screenOn = true;
@@ -139,15 +139,15 @@ static void powerOff() {
 }
 
 static void handleButtons() {
-  if (M5.BtnPWR.wasHold()) { powerOff(); return; }  // PWR segurado: desliga
-  if (M5.BtnPWR.wasClicked()) {  // PWR um toque: apaga/acende a tela
+  if (M5.BtnPWR.wasHold()) { powerOff(); return; }  // PWR held: power off
+  if (M5.BtnPWR.wasClicked()) {  // PWR single tap: screen off/on
     screenOn = !screenOn;
     M5.Display.setBrightness(screenOn ? BRIGHT : 0);
     if (screenOn) draw();
     return;
   }
   if (!screenOn && (M5.BtnA.wasPressed() || M5.BtnB.wasPressed())) {
-    screenOn = true;  // qualquer botao acende a tela
+    screenOn = true;  // any button turns the screen on
     M5.Display.setBrightness(BRIGHT);
     M5.BtnA.wasClicked();
     M5.BtnB.wasClicked();
@@ -157,7 +157,7 @@ static void handleButtons() {
     UI::overlayForgot();
     forgetWifi();
   }
-  if (M5.BtnA.pressedFor(5000)) {  // [A] segurado 5 s: reinicia
+  if (M5.BtnA.pressedFor(5000)) {  // [A] held 5 s: reboot
     saveStats(true);
     UI::overlayMessage(T("Restarting", "Reiniciando"), T("back in a few seconds", "volta em alguns segundos"));
     delay(800);
@@ -175,7 +175,7 @@ static void handleButtons() {
   }
 }
 
-// ======================= portal de configuracao =======================
+// ======================= setup portal =======================
 static void doScan() {
   int n = WiFi.scanNetworks(false, false);
   String j = "[";
@@ -219,7 +219,7 @@ static void startPortal() {
   web.on("/save", HTTP_POST, [] {
     String s = web.arg("s");
     s.trim();
-    if (!s.length()) { web.send(400, "text/plain", "SSID vazio"); return; }
+    if (!s.length()) { web.send(400, "text/plain", "Empty SSID"); return; }
     prefs.putString("ssid", s);
     prefs.putString("pass", web.arg("p"));
     prefs.putString("ip", web.arg("ip"));
@@ -232,20 +232,20 @@ static void startPortal() {
     delay(1500);
     ESP.restart();
   });
-  web.onNotFound([] {  // captive portal: qualquer URL leva para a pagina de configuracao
+  web.onNotFound([] {  // captive portal: any URL redirects to the setup page
     web.sendHeader("Location", "http://192.168.4.1/", true);
     web.send(302, "text/plain", "");
   });
   web.begin();
   portalStart = millis();
-  Serial.println("[PORTAL] AP " AP_SSID " em 192.168.4.1");
+  Serial.println("[PORTAL] AP " AP_SSID " at 192.168.4.1");
 }
 
-// ======================= modo normal =======================
+// ======================= normal mode =======================
 static bool connectWifi(const String& ssid, const String& pass) {
   WiFi.mode(WIFI_STA);
   WiFi.setHostname(HOSTNAME);
-  WiFi.setSleep(false);  // baixa latencia para DNS
+  WiFi.setSleep(false);  // low latency for DNS
   WiFi.setAutoReconnect(true);
   String ip = prefs.getString("ip", ""), gw = prefs.getString("gw", ""), mk = prefs.getString("mk", "");
   IPAddress a, g, m;
@@ -270,7 +270,7 @@ static void setOwnDns(const String& d) {
   if (!u.fromString(d)) return;
   ip_addr_t a;
   IP_ADDR4(&a, u[0], u[1], u[2], u[3]);
-  dns_setserver(0, &a);  // o proprio M5 resolve direto no upstream
+  dns_setserver(0, &a);  // the M5 itself resolves directly via upstream
 }
 
 static void apiStats() {
@@ -362,7 +362,7 @@ static void startRun() {
     String a = web.arg("d1"), b = web.arg("d2");
     a.trim(); b.trim();
     IPAddress t;
-    if (!t.fromString(a)) { web.send(400, "text/plain", "DNS invalido"); return; }
+    if (!t.fromString(a)) { web.send(400, "text/plain", "Invalid DNS"); return; }
     prefs.putString("dns1", a);
     prefs.putString("dns2", b);
     DNSP::setUpstream(a, b);
@@ -370,8 +370,8 @@ static void startRun() {
     web.send(200, "text/plain", "ok");
   });
   web.on("/api/pet", HTTP_POST, [] {
-    if (web.hasArg("reset")) {  // chocar de novo: o ovo volta no proximo boot
-      if (web.arg("reset") == "all") Pet::wipe();  // apagar tudo: nome, estilo e nivel do zero
+    if (web.hasArg("reset")) {  // hatch again: the egg returns on next boot
+      if (web.arg("reset") == "all") Pet::wipe();  // wipe all: name, style and level from scratch
       else Pet::reset();
       web.send(200, "text/plain", "ok");
       saveStats(true);
@@ -379,7 +379,7 @@ static void startRun() {
       ESP.restart();
       return;
     }
-    if (web.hasArg("m")) {  // estilo do mascote
+    if (web.hasArg("m")) {  // mascot style
       Pet::setModel((uint8_t)web.arg("m").toInt());
       page = 0;
       draw();
@@ -387,14 +387,14 @@ static void startRun() {
       return;
     }
     bool ok = web.hasArg("rnd") ? Pet::setName(Pet::randomName()) : Pet::setName(web.arg("n"));
-    if (!ok) { web.send(400, "text/plain", "Nome invalido"); return; }
+    if (!ok) { web.send(400, "text/plain", "Invalid name"); return; }
     page = 0;
     toast(String(T("I am now ", "Agora sou ")) + Pet::name() + "!", true);
     web.send(200, "text/plain", Pet::name());
   });
   web.on("/api/name", HTTP_POST, [] {
     IPAddress a;
-    if (!a.fromString(web.arg("ip"))) { web.send(400, "text/plain", "IP invalido"); return; }
+    if (!a.fromString(web.arg("ip"))) { web.send(400, "text/plain", "Invalid IP"); return; }
     Names::setManual((uint32_t)a, web.arg("n"));
     web.send(200, "text/plain", "ok");
   });
@@ -406,20 +406,20 @@ static void startRun() {
     saveStats(true);
     web.send(200, "text/plain", "ok");
   });
-  web.onNotFound([] { web.send(404, "text/plain", "nao encontrado"); });
+  web.onNotFound([] { web.send(404, "text/plain", "not found"); });
   web.begin();
 
   listCnt = BL::listCount();
   Names::begin();
   if (BL::count() == 0) wantUpdate = true;
-  Serial.printf("[RUN] IP %s  lista=%u dominios\n", WiFi.localIP().toString().c_str(), BL::count());
+  Serial.printf("[RUN] IP %s  list=%u domains\n", WiFi.localIP().toString().c_str(), BL::count());
 }
 
 static void onUpdateProgress() {
   M5.update();
   handleButtons();
   web.handleClient();
-  if (millis() - lastDraw > 1000) draw();  // sem sprite: desenha direto, com menos frequencia
+  if (millis() - lastDraw > 1000) draw();  // no sprite: draw directly, less often
 }
 
 // ======================= setup / loop =======================
@@ -429,9 +429,9 @@ void setup() {
   M5.begin(cfg);
   if (M5.Power.getType() == m5::Power_Class::pmic_axp192) {
     uint8_t r = M5.Power.Axp192.readRegister8(0x36);
-    M5.Power.Axp192.writeRegister8(0x36, (r & 0xCC) | 0x10 | 0x03);  // long press 1,5 s; desliga forcado 10 s
+    M5.Power.Axp192.writeRegister8(0x36, (r & 0xCC) | 0x10 | 0x03);  // long press 1.5 s; forced power-off 10 s
   }
-  {  // idioma antes da animacao de inicio (ingles e o padrao)
+  {  // language before the boot animation (English is the default)
     Preferences p;
     p.begin("adblock", true);
     I18n::lang = p.getUChar("lang", I18n::EN);
@@ -439,7 +439,7 @@ void setup() {
   }
   UI::begin();
   UI::setBrightness(BRIGHT);
-  Pet::begin();  // antes da animacao: ela mostra o mascote (ou o ovo, se ainda nao nasceu)
+  Pet::begin();  // before the animation: it shows the mascot (or the egg, if not hatched yet)
   UI::bootIntro();
 
   prefs.begin("adblock", false);
@@ -448,7 +448,7 @@ void setup() {
   St::baseB = savedB = prefs.getUInt("tb", 0);
   guideDone = prefs.getBool("guide", false);
 
-  if (!BL::begin()) Serial.println("[ERRO] LittleFS");
+  if (!BL::begin()) Serial.println("[ERROR] LittleFS");
   BL::setProgressCb(onUpdateProgress);
   UI::bootStatus((String(T("loading ", "carregando ")) + fmtNum(BL::count()) + T(" domains", " dominios")).c_str(), 0.3f);
 
@@ -468,7 +468,7 @@ void setup() {
   }
   delay(700);
   UI::bootFinish();
-  if (Pet::needsBirth()) UI::birth(Pet::hatch());  // primeiro launch: o Nulo nasce
+  if (Pet::needsBirth()) UI::birth(Pet::hatch());  // first launch: Nulo is born
   draw();
   UI::fadeIn();
 }
@@ -481,7 +481,7 @@ void loop() {
   if (mode == M_PORTAL) {
     captive.processNextRequest();
     web.handleClient();
-    // tinha rede salva mas falhou (ex.: roteador desligado): tenta de novo depois
+    // had a saved network but failed (e.g. router off): retry later
     if (failSsid.length() && now - portalStart > PORTAL_RETRY_MS && WiFi.softAPgetStationNum() == 0) ESP.restart();
   } else {
     web.handleClient();
@@ -497,12 +497,12 @@ void loop() {
       time_t t = time(nullptr);
       uint32_t lu = BL::lastUpdate();
       if (AUTO_UPDATE_DAYS > 0 && lu > 1700000000 && t > 1700000000 && (uint32_t)t - lu > AUTO_UPDATE_DAYS * 86400UL) wantUpdate = true;
-      if (BL::count() == 0 && now - lastUpdTry > 30UL * 60UL * 1000UL) wantUpdate = true;  // re-tenta se falhou
+      if (BL::count() == 0 && now - lastUpdTry > 30UL * 60UL * 1000UL) wantUpdate = true;  // retry if it failed
     }
     if (wantUpdate && WiFi.isConnected() && !BL::updating()) {
       wantUpdate = false;
       lastUpdTry = now;
-      UI::releaseSprite();  // libera RAM para o download
+      UI::releaseSprite();  // free RAM for the download
       BL::update();
       UI::restoreSprite();
       draw();

@@ -1,23 +1,23 @@
 #pragma once
 #include <Arduino.h>
 
-// Telas do M5 (240x135) no visual do redesign: escuro, minimalista, verde-menta.
+// M5 screens (240x135) in the redesign look: dark, minimal, mint green.
 namespace UI {
-static const int PAGES = 6;  // Nulo, painel, recentes, rede, botoes, creditos
+static const int PAGES = 6;  // Nulo, dashboard, recent, network, buttons, credits
 
 void begin();
-void releaseSprite();   // libera ~64KB de RAM (atualizacao de listas no proprio M5)
+void releaseSprite();   // frees ~64KB of RAM (for on-device list updates)
 void restoreSprite();
 
-// animacao de inicializacao
-void bootIntro();                                  // escudo + check + nome (~1,8 s)
+// boot animation
+void bootIntro();                                  // shield + check + name (~1.8 s)
 void bootStatus(const char* msg, float frac, bool done = false);
-void birth(const String& name);                   // primeiro launch: ovo choca e revela o nome
-void bootFinish();                                 // fade para preto
+void birth(const String& name);                   // first launch: egg hatches and reveals the name
+void bootFinish();                                 // fade to black
 void fadeIn();
 void setBrightness(uint8_t b);
 
-// telas
+// screens
 void clear();
 void drawPortal(int pg, const String& failSsid);
 void drawGuide(const String& ip);

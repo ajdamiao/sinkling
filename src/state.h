@@ -21,17 +21,17 @@ struct TopEntry {
 
 namespace St {
 extern volatile bool     enabled;
-extern volatile uint32_t sessQ, sessB;   // desde o boot
-extern uint32_t          baseQ, baseB;   // acumulado salvo na NVS
-extern volatile bool     clientSeen;     // alguma consulta de outro aparelho chegou
+extern volatile uint32_t sessQ, sessB;   // since boot
+extern uint32_t          baseQ, baseB;   // running total saved in NVS
+extern volatile bool     clientSeen;     // a query from another device has arrived
 extern volatile uint32_t ownIp;
 
 void record(const char* d, bool blk, uint32_t ip, uint16_t type);
 void lastBlocked(char* out, size_t n);
-// copia o log (mais recente primeiro). onlyBlocked filtra bloqueados.
+// copies the log (newest first). onlyBlocked keeps only blocked entries.
 int  snapshot(LogEntry* out, int max, bool onlyBlocked);
-// ultimas 24h por hora (mais antiga -> atual)
+// last 24h by hour (oldest -> current)
 void hourly(uint32_t* q, uint32_t* b);
-// mais bloqueados (ordenado, maior primeiro)
+// most blocked (sorted, highest first)
 int  topBlocked(TopEntry* out, int max);
 }

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Serve o painel web do Sinkling com dados de demonstracao, sem precisar do M5.
+"""Serves the Sinkling web dashboard with demo data, no M5 needed.
 
-Le as paginas direto de src/webpages.h, entao mostra exatamente o que o firmware serve.
-Uso:  python3 tools/demo_server.py [porta] [en|pt|zh]   ->  http://localhost:8053
+Reads the pages straight from src/webpages.h, so it shows exactly what the firmware serves.
+Usage:  python3 tools/demo_server.py [port] [en|pt|zh]   ->  http://localhost:8053
 """
 import json
 import math
@@ -112,7 +112,7 @@ class H(BaseHTTPRequestHandler):
         if path in PAGES:
             ctype = "text/css" if path.endswith(".css") else ("application/javascript" if path.endswith(".js") else "text/html")
             return self._send(200, PAGES[path], ctype)
-        self._send(404, "nao encontrado", "text/plain")
+        self._send(404, "not found", "text/plain")
 
     def do_POST(self):
         n = int(self.headers.get("Content-Length") or 0)
@@ -129,5 +129,5 @@ if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8053
     if len(sys.argv) > 2:
         LANG["l"] = sys.argv[2]
-    print(f"Painel de demonstracao em http://localhost:{port}  (portal: /setup)")
+    print(f"Demo dashboard at http://localhost:{port}  (portal: /setup)")
     ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()

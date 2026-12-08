@@ -1,4 +1,4 @@
-// Servidor DNS na porta 53: bloqueia (responde 0.0.0.0 / ::) ou repassa ao upstream.
+// DNS server on port 53: blocks (answers 0.0.0.0 / ::) or forwards to the upstream.
 #include "dnsproxy.h"
 #include <WiFi.h>
 #include <WiFiUdp.h>
@@ -49,14 +49,14 @@ static int parseName(const uint8_t* p, int len, int off, char* out, int outLen) 
 }
 
 static void sendBlocked(int qEnd, uint16_t qtype, IPAddress ip, uint16_t port) {
-  uint8_t* r = buf;  // reaproveita o buffer da consulta
-  r[2] = 0x80 | (r[2] & 0x79);  // QR=1, mantem opcode e RD
+  uint8_t* r = buf;  // reuse the query buffer
+  r[2] = 0x80 | (r[2] & 0x79);  // QR=1, keep opcode and RD
   r[3] = 0x80;                  // RA=1, RCODE=0
   r[4] = 0; r[5] = 1;           // QDCOUNT
   r[6] = 0; r[7] = 0;
   r[8] = r[9] = r[10] = r[11] = 0;
   int n = qEnd;
-  if (qtype == 1 || qtype == 28) {  // A ou AAAA -> 0.0.0.0 / ::
+  if (qtype == 1 || qtype == 28) {  // A or AAAA -> 0.0.0.0 / ::
     int rdlen = qtype == 1 ? 4 : 16;
     r[7] = 1;
     const uint8_t hdr[] = {0xC0, 0x0C, 0, (uint8_t)qtype, 0, 1, 0, 0, 0, 60, 0, (uint8_t)rdlen};
@@ -95,7 +95,7 @@ static void forward(int n, IPAddress ip, uint16_t port) {
 }
 
 static void handleQuery(int n, IPAddress ip, uint16_t port) {
-  if (n < 12 || (buf[2] & 0x80)) return;  // nao e consulta
+  if (n < 12 || (buf[2] & 0x80)) return;  // not a query
   uint16_t qd = (buf[4] << 8) | buf[5];
   uint8_t  opcode = (buf[2] >> 3) & 0x0F;
   char name[256] = "";
@@ -110,7 +110,7 @@ static void handleQuery(int n, IPAddress ip, uint16_t port) {
   }
   bool blk = false;
   if (qEnd > 0 && opcode == 0 && qd == 1 && St::enabled && name[0]) blk = BL::isBlocked(name);
-  St::record(name[0] ? name : "(raiz)", blk, (uint32_t)ip, qtype);
+  St::record(name[0] ? name : "(root)", blk, (uint32_t)ip, qtype);
   if (blk) sendBlocked(qEnd, qtype, ip, port);
   else forward(n, ip, port);
 }
@@ -159,7 +159,7 @@ static void loopTask(void*) {
         if (pend[i].used && now - pend[i].ts > 4000) {
           pend[i].used = false;
           s_to++;
-          if (++failStreak >= 4) { upIdx ^= 1; failStreak = 0; }  // troca de upstream
+          if (++failStreak >= 4) { upIdx ^= 1; failStreak = 0; }  // switch upstream
         }
       }
     }

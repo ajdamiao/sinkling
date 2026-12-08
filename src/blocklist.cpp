@@ -1,6 +1,6 @@
-// Blocklist em flash: cada dominio vira um hash FNV-1a 64 bits.
-// 6 bits escolhem um dos 64 "baldes" (/bl/00../bl/3f) e 32 bits sao gravados
-// ordenados no balde -> busca binaria direto no arquivo. ~4 bytes por dominio.
+// Flash-backed blocklist: each domain becomes a 64-bit FNV-1a hash.
+// 6 bits pick one of 64 "buckets" (/bl/00../bl/3f) and 32 bits are stored
+// sorted in the bucket -> binary search directly on the file. ~4 bytes per domain.
 #include "blocklist.h"
 #include <LittleFS.h>
 #include <HTTPClient.h>
@@ -12,11 +12,12 @@
 #include <unistd.h>
 #include <errno.h>
 #include "default_lists.h"
+#include "i18n.h"
 
 namespace BL {
 
 static const int      NB          = 64;
-static const int      BUFE        = 32;          // entradas por buffer de balde
+static const int      BUFE        = 32;          // entries per bucket buffer
 static const char*    LISTS_PATH  = "/lists.txt";
 static const char*    ALLOW_PATH  = "/allow.txt";
 
@@ -35,12 +36,12 @@ static std::vector<String>      s_allow;
 static std::vector<ListStatus>  s_status;
 static ProgressCb               s_cb = nullptr;
 
-// cache de resultados (so usado pela task de DNS)
+// result cache (used only by the DNS task)
 struct CacheE { uint64_t h; uint32_t gen; bool blk; };
 static CacheE            s_cache[256];
 static volatile uint32_t s_gen = 1;
 
-// ---------- utilitarios ----------
+// ---------- utilities ----------
 static inline uint64_t fnv(const char* s) {
   uint64_t h = 1469598103934665603ULL;
   while (*s) { h ^= (uint8_t)*s++; h *= 1099511628211ULL; }
@@ -109,7 +110,7 @@ static void scanBuckets() {
 bool begin() {
   mtx = xSemaphoreCreateMutex();
   if (!LittleFS.begin(true)) return false;
-  // lista montada no PC (tools/build_lists.py + pio run -t uploadfs)
+  // list built on the PC (tools/build_lists.py + pio run -t uploadfs)
   if (LittleFS.exists("/blmeta.txt")) {
     uint32_t ep = readFile("/blmeta.txt").toInt();
     Preferences pm;
@@ -118,7 +119,7 @@ bool begin() {
     pm.putBool("dirty", false);
     pm.end();
     LittleFS.remove("/blmeta.txt");
-    Serial.println("[BL] lista gravada pelo PC detectada");
+    Serial.println("[BL] PC-built list detected");
   }
   if (!LittleFS.exists("/bl")) LittleFS.mkdir("/bl");
   if (!LittleFS.exists(LISTS_PATH)) writeFile(LISTS_PATH, DEFAULT_LISTS);
@@ -128,7 +129,7 @@ bool begin() {
   Preferences p;
   p.begin("bl", false);
   s_lastUpd = p.getUInt("upd", 0);
-  bool dirty = p.getBool("dirty", false);  // atualizacao interrompida (queda de energia/reset)
+  bool dirty = p.getBool("dirty", false);  // interrupted update (power loss/reset)
   p.end();
   if (dirty) { s_count = 0; memset(s_bucketN, 0, sizeof(s_bucketN)); }
   s_ready = s_count > 0;
@@ -182,7 +183,7 @@ bool isBlocked(const char* d) {
     for (auto s : BUILTIN_BLOCK)
       if (suffixMatch(d, ld, s)) { blk = true; break; }
     if (!blk && s_ready) {
-      // testa o dominio e todos os "pais" (a.b.ads.com -> b.ads.com -> ads.com)
+      // check the domain and all its "parents" (a.b.ads.com -> b.ads.com -> ads.com)
       const char* p = d;
       while (p && strchr(p, '.')) {
         if (inBucket(fnv(p))) { blk = true; break; }
@@ -196,14 +197,14 @@ bool isBlocked(const char* d) {
   return blk;
 }
 
-// ---------- construcao da lista ----------
+// ---------- list building ----------
 static uint32_t* s_buf = nullptr;
 static uint8_t   s_bufN[NB];
 static uint32_t  s_fsz[NB];
-static int       s_fd[NB];          // arquivos abertos durante o download (escrita em blocos cheios)
+static int       s_fd[NB];          // files open during the download (written in full blocks)
 static bool      s_filesOpen = false;
-static int       s_half = -1;       // ESP32 limita ~50 arquivos abertos: cada lista e lida em 2 metades de 32 baldes
-static size_t    s_fsBase = 0;      // uso do flash fora dos baldes
+static int       s_half = -1;       // ESP32 allows ~50 open files: each list is read in 2 halves of 32 buckets
+static size_t    s_fsBase = 0;      // flash usage outside the buckets
 static uint32_t  s_flushes = 0;
 static uint32_t  s_listAdded = 0;
 static uint32_t  s_lastCb = 0;
@@ -237,7 +238,7 @@ static void compactBucket(int b) {
   if (!f) return;
   size_t sz = f.size();
   uint32_t* a = (uint32_t*)malloc(sz + 4);
-  if (!a) { f.close(); Serial.printf("[BL] sem RAM p/ compactar %d (%u)\n", b, (unsigned)sz); return; }
+  if (!a) { f.close(); Serial.printf("[BL] no RAM to compact %d (%u)\n", b, (unsigned)sz); return; }
   size_t n = f.read((uint8_t*)a, sz) / 4;
   f.close();
   std::sort(a, a + n);
@@ -248,7 +249,7 @@ static void compactBucket(int b) {
   s_fsz[b] = n * 4;
 }
 
-// estimativa propria (usedBytes() nao enxerga dados ainda nao sincronizados)
+// own estimate (usedBytes() does not see data not yet synced)
 static size_t estUsed() {
   size_t u = s_fsBase + NB * 512;
   for (int b = 0; b < NB; b++) u += ((s_fsz[b] + 4095) / 4096) * 4096;
@@ -258,7 +259,7 @@ static bool spaceLow(size_t margin) { return LittleFS.totalBytes() < estUsed() +
 
 static void compactAllMidway() {
   String prev = curName;
-  curName = "compactando...";
+  curName = T("compacting...", "compactando...");
   tick(true);
   bool was = s_filesOpen;
   closeAll();
@@ -277,13 +278,13 @@ static void flushBucket(int b) {
   bool ok = false;
   if (s_fd[b] >= 0) {
     ok = ::write(s_fd[b], data, len) == (ssize_t)len;
-  } else {  // fallback lento: abre/fecha
+  } else {  // slow fallback: open/close
     char p[12]; bpath(p, b);
     File f = LittleFS.open(p, "a");
     if (f) { ok = f.write(data, len) == len; f.close(); }
   }
   if (ok) s_fsz[b] += len;
-  if (!ok) Serial.printf("[BL] falha gravando balde %d (fd=%d errno=%d)\n", b, s_fd[b], errno);
+  if (!ok) Serial.printf("[BL] failed writing bucket %d (fd=%d errno=%d)\n", b, s_fd[b], errno);
   if (!ok || (++s_flushes % 16 == 0 && spaceLow(96 * 1024))) compactAllMidway();
 }
 
@@ -319,9 +320,9 @@ static void addValid(char* d) {
     char c = d[i];
     if (c == '.') dot = true;
     else if ((c >= 'a' && c <= 'z') || c == '-' || c == '_') alpha = true;
-    else if (!(c >= '0' && c <= '9')) return;  // caractere invalido
+    else if (!(c >= '0' && c <= '9')) return;  // invalid character
   }
-  if (!dot || !alpha) return;  // sem ponto ou IP puro
+  if (!dot || !alpha) return;  // no dot, or a bare IP
   if (!strcmp(d, "localhost.localdomain") || !strcmp(d, "local.host")) return;
   addDomain(d);
 }
@@ -331,11 +332,11 @@ static void processLine(char* s) {
   if (!*s || *s == '#' || *s == '!' || *s == '[' || *s == '@' || *s == '/') return;
   char* c = strchr(s, '#');
   if (c) *c = 0;
-  if (s[0] == '|' && s[1] == '|') {  // formato adblock ||dominio^
+  if (s[0] == '|' && s[1] == '|') {  // adblock format ||domain^
     s += 2;
     char* e = strchr(s, '^');
     if (!e) return;
-    if (e[1] && e[1] != '\r' && e[1] != ' ') return;  // regra com opcoes: nao e DNS puro
+    if (e[1] && e[1] != '\r' && e[1] != ' ') return;  // rule with options: not plain DNS
     *e = 0;
     addValid(s);
     return;
@@ -354,7 +355,7 @@ static int fetchList(const String& url) {
   WiFiClient plain;
   sec->setInsecure();
   HTTPClient http;
-  http.useHTTP10(true);  // evita chunked encoding
+  http.useHTTP10(true);  // avoid chunked encoding
   http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
   http.setTimeout(20000);
   http.setConnectTimeout(15000);
@@ -427,7 +428,7 @@ static String shortName(const String& u) {
   if (file.length() == 0 || file.length() > 28) file = "";
   if (host.startsWith("raw.githubusercontent.com")) {
     int a = h.indexOf('/'), b2 = h.indexOf('/', a + 1);
-    host = h.substring(a + 1, b2);  // usuario do github
+    host = h.substring(a + 1, b2);  // GitHub user
   }
   return file.length() ? host + "/" + file : host;
 }
@@ -445,7 +446,7 @@ bool update() {
   s_gen++;
   xSemaphoreGive(mtx);
 
-  curName = "limpando...";
+  curName = T("cleaning up...", "limpando...");
   tick(true);
   for (int b = 0; b < NB; b++) {
     char p[12]; bpath(p, b);
@@ -476,15 +477,15 @@ bool update() {
       s_half = half;
       curBytes = 0;
       code = fetchList(urls[i]);
-      if (code != 200) { delay(500); code = fetchList(urls[i]); }  // 1 nova tentativa
+      if (code != 200) { delay(500); code = fetchList(urls[i]); }  // 1 retry
       if (code != 200) break;
     }
     s_half = -1;
     s_status.push_back({urls[i], (int32_t)s_listAdded, (int16_t)code});
-      Serial.printf("[BL] %s -> %d (%u dominios) heap=%u fs~%u\n", urls[i].c_str(), code, s_listAdded, ESP.getFreeHeap(), (unsigned)estUsed());
+      Serial.printf("[BL] %s -> %d (%u domains) heap=%u fs~%u\n", urls[i].c_str(), code, s_listAdded, ESP.getFreeHeap(), (unsigned)estUsed());
   }
 
-  curName = "organizando...";
+  curName = T("organizing...", "organizando...");
   tick(true);
   closeAll();
   flushAll();
@@ -506,7 +507,7 @@ bool update() {
   s_gen++;
   xSemaphoreGive(mtx);
   s_updating = false;
-  Serial.printf("[BL] pronto: %u dominios unicos, fs %u/%u\n", s_count, (unsigned)fsUsed(), (unsigned)fsTotal());
+  Serial.printf("[BL] done: %u unique domains, fs %u/%u\n", s_count, (unsigned)fsUsed(), (unsigned)fsTotal());
   return true;
 }
 

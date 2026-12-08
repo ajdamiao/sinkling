@@ -1,9 +1,9 @@
 #pragma once
 
-// Listas padrao (mesmo estilo do Pi-hole / firebog "ticked lists" + HaGeZi).
-// Ordem = prioridade: se o flash encher, as ultimas ficam de fora.
-// Aceita formatos: hosts (0.0.0.0 dominio), dominio puro e adblock (||dominio^).
-static const char DEFAULT_LISTS[] = R"LISTS(# === Anuncios (principais) ===
+// Default lists (same style as Pi-hole / firebog "ticked lists" + HaGeZi).
+// Order = priority: if the flash fills up, the last ones are left out.
+// Accepted formats: hosts (0.0.0.0 domain), plain domain and adblock (||domain^).
+static const char DEFAULT_LISTS[] = R"LISTS(# === Ads (main) ===
 https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/pro-onlydomains.txt
 https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts
 https://adaway.org/hosts.txt
@@ -13,7 +13,7 @@ https://v.firebog.net/hosts/Easylist.txt
 https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext
 https://raw.githubusercontent.com/FadeMind/hosts.extras/master/UncheckyAds/hosts
 https://raw.githubusercontent.com/bigdargon/hostsVN/master/hosts
-# === Rastreamento / telemetria ===
+# === Tracking / telemetry ===
 https://v.firebog.net/hosts/Easyprivacy.txt
 https://v.firebog.net/hosts/Prigent-Ads.txt
 https://raw.githubusercontent.com/FadeMind/hosts.extras/master/add.2o7Net/hosts
@@ -25,26 +25,26 @@ https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.tik
 https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.lgwebos-onlydomains.txt
 https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.amazon-onlydomains.txt
 https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.winoffice-onlydomains.txt
-# === Suspeitos ===
+# === Suspicious ===
 https://raw.githubusercontent.com/PolishFiltersTeam/KADhosts/master/KADhosts.txt
 https://raw.githubusercontent.com/FadeMind/hosts.extras/master/add.Spam/hosts
 https://v.firebog.net/hosts/static/w3kbl.txt
 https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/fake-onlydomains.txt
 https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/popupads-onlydomains.txt
-# === Malware / phishing / golpes ===
+# === Malware / phishing / scams ===
 https://raw.githubusercontent.com/DandelionSprout/adfilt/master/Alternate%20versions%20Anti-Malware%20List/AntiMalwareHosts.txt
 https://v.firebog.net/hosts/Prigent-Crypto.txt
 https://raw.githubusercontent.com/FadeMind/hosts.extras/master/add.Risk/hosts
 https://raw.githubusercontent.com/Spam404/lists/master/main-blacklist.txt
 https://raw.githubusercontent.com/AssoEchap/stalkerware-indicators/master/generated/hosts
-# === Listas grandes (completam o espaco que sobrar no flash) ===
+# === Large lists (fill whatever flash space is left) ===
 https://v.firebog.net/hosts/AdguardDNS.txt
 https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/tif.mini-onlydomains.txt
 https://phishing.army/download/phishing_army_blocklist_extended.txt
 )LISTS";
 
-// Liberados por padrao (evitam quebrar apps comuns). Libera tambem subdominios.
-static const char DEFAULT_ALLOW[] = R"ALLOW(# Um dominio por linha. Libera tambem os subdominios.
+// Allowed by default (avoid breaking common apps). Subdomains are allowed too.
+static const char DEFAULT_ALLOW[] = R"ALLOW(# One domain per line. Subdomains are allowed too.
 clients1.google.com
 clients2.google.com
 clients3.google.com
@@ -61,7 +61,7 @@ gsp-ssl.ls.apple.com
 msftconnecttest.com
 )ALLOW";
 
-// Bloqueio embutido: funciona mesmo antes de baixar as listas.
+// Built-in blocklist: works even before the lists are downloaded.
 static const char* const BUILTIN_BLOCK[] = {
   "doubleclick.net", "googlesyndication.com", "googleadservices.com", "google-analytics.com",
   "googletagservices.com", "adservice.google.com", "app-measurement.com", "adnxs.com",

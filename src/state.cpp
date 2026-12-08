@@ -11,7 +11,7 @@ volatile uint32_t ownIp      = 0;
 
 static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
 static LogEntry     logBuf[LOG_N];
-static uint16_t     head  = 0;   // proxima posicao
+static uint16_t     head  = 0;   // next position
 static uint16_t     used  = 0;
 static char         lastB[60] = "";
 static uint32_t     hq[HOURS], hb[HOURS];
@@ -23,10 +23,10 @@ static int          topCount = 0;
 static uint32_t hourKey() {
   time_t t = time(nullptr);
   if (t > 1700000000) return (uint32_t)(t / 3600);
-  return 1 + millis() / 3600000UL;  // sem relogio ainda: horas desde o boot
+  return 1 + millis() / 3600000UL;  // no clock yet: hours since boot
 }
 
-// chamado dentro da secao critica
+// called inside the critical section
 static void advance(uint32_t k) {
   if (k == curKey) return;
   uint32_t steps = k - curKey;
@@ -51,7 +51,7 @@ static void countTop(const char* d) {
     if (top[i].n < top[mi].n) mi = i;
   }
   if (topCount < TOP_N) { strlcpy(top[topCount].d, d, sizeof(top[0].d)); top[topCount++].n = 1; return; }
-  strlcpy(top[mi].d, d, sizeof(top[0].d));  // "space-saving": substitui o menor
+  strlcpy(top[mi].d, d, sizeof(top[0].d));  // "space-saving": replace the smallest
   top[mi].n++;
 }
 

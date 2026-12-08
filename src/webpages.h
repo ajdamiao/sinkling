@@ -1,7 +1,7 @@
 #pragma once
 #include <Arduino.h>
 
-// Visual do redesign: escuro, minimalista, verde-menta (#3DDC84) como unica cor de destaque.
+// Redesign look: dark, minimal, mint green (#3DDC84) as the only accent color.
 static const char CSS[] PROGMEM = R"CSS(
 :root{--bg:#0B0C0E;--sf:#131519;--ln:#1C1F24;--ln2:#22252B;--bd:#2C3038;--tx:#ECEDEF;--mu:#8B9099;--ac:#3DDC84;--am:#F5A524}
 *{box-sizing:border-box}html{color-scheme:dark}
@@ -62,11 +62,11 @@ canvas.px{image-rendering:pixelated;display:block}
 #define FONTS_LINK "<link rel=preconnect href=https://fonts.googleapis.com><link rel=stylesheet href=\"https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap\">"
 #define LOGO_SVG "<svg width=28 height=25 viewBox=\"0 0 16 14\" shape-rendering=crispEdges aria-hidden=true><path fill=\"#3DDC84\" d=\"M2 0h2v1h-2zM12 0h2v1h-2zM1 1h4v1h-4zM11 1h4v1h-4zM1 2h14v1h-14zM0 3h16v1h-16zM0 4h4v1h-4zM6 4h4v1h-4zM12 4h4v1h-4zM0 5h4v1h-4zM6 5h4v1h-4zM12 5h4v1h-4zM0 6h16v1h-16zM0 7h16v1h-16zM1 8h5v1h-5zM7 8h2v1h-2zM10 8h5v1h-5zM1 9h6v1h-6zM9 9h6v1h-6zM2 10h12v1h-12zM3 11h10v1h-10zM5 12h6v1h-6zM7 13h2v1h-2z\"/><path fill=\"#050607\" d=\"M4 4h1v1h-1zM10 4h1v1h-1zM4 5h2v1h-2zM10 5h2v1h-2zM6 8h1v1h-1zM9 8h1v1h-1zM7 9h2v1h-2z\"/><path fill=\"#ECEDEF\" d=\"M5 4h1v1h-1zM11 4h1v1h-1z\"/></svg>"
 #define GH_SVG "<svg width=16 height=16 viewBox=\"0 0 16 16\" fill=currentColor aria-hidden=true><path d=\"M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z\"/></svg>"
-#define GH_BTN "<a class=gh href=\"https://github.com/ajdamiao\" target=_blank rel=noopener aria-label=\"GitHub de @ajdamiao\">" GH_SVG "<span>@ajdamiao</span></a>"
+#define GH_BTN "<a class=gh href=\"https://github.com/ajdamiao\" target=_blank rel=noopener aria-label=\"@ajdamiao on GitHub\">" GH_SVG "<span>@ajdamiao</span></a>"
 #define FOOTER_HTML "<footer><span>Sinkling &middot; DNS that blocks ads and trackers</span><span>created by <a href=\"https://github.com/ajdamiao\" target=_blank rel=noopener>@ajdamiao</a></span></footer>"
 #define LANG_SELECT "<select class=lang id=lng aria-label=\"Language\" onchange=\"setLang(this.value,1)\"><option value=en>English</option><option value=pt>Português</option><option value=zh>中文</option></select>"
 
-// ---------------- Traducoes (ingles e a base; pt e zh por cima) ----------------
+// ---------------- Translations (English is the base; pt and zh on top) ----------------
 static const char I18N_JS[] PROGMEM = R"JS(
 const D={
 'Sinkling · Dashboard':['Sinkling · Painel','Sinkling · 控制台'],
@@ -162,7 +162,7 @@ applyI18n();
 fetch('/api/lang').then(r=>r.text()).then(l=>{l=l.trim();if(l&&l!=L)setLang(l,0)}).catch(()=>{});
 )JS";
 
-// ---------------- Portal de configuracao ----------------
+// ---------------- Setup portal ----------------
 static const char PORTAL_HTML[] PROGMEM = R"HTML(<!doctype html><html lang=en><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1"><title>Sinkling · Setup</title>
 <link rel=stylesheet href=/style.css>)HTML" FAVICON R"HTML(</head><body><div class=wrap style="max-width:560px">
@@ -199,7 +199,7 @@ static const char SAVED_HTML[] PROGMEM = R"HTML(<!doctype html><html lang=en><he
 <p class=muted style="margin:0">Look at its screen: the IP will show up. Set that IP as the DNS on your router. If the password is wrong, the "Sinkling" network comes back.</p></section>
 )HTML" FOOTER_HTML R"HTML(</div><script src=/i18n.js></script></body></html>)HTML";
 
-// ---------------- Painel (modo normal) ----------------
+// ---------------- Dashboard (normal mode) ----------------
 static const char DASH_HTML[] PROGMEM = R"HTML(<!doctype html><html lang=en><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1"><title>Sinkling · Dashboard</title>
 )HTML" FONTS_LINK R"HTML(<link rel=stylesheet href=/style.css>)HTML" FAVICON R"HTML(</head><body><div class=wrap>
@@ -239,7 +239,7 @@ static const char DASH_HTML[] PROGMEM = R"HTML(<!doctype html><html lang=en><hea
 <div class=tbl><table><thead><tr><th>Domain</th><th>Type</th><th>Device</th><th>Client</th><th>Status</th><th style="text-align:right">Ago</th></tr></thead><tbody id=lg></tbody></table></div></section></div>
 
 <div id=lists class=tab style="display:none;flex-direction:column;gap:12px"><section class=card><h2>Blocklists</h2>
-<p class=muted style="margin:0"><span>Recommended: with the M5 on USB, run</span> <span class=mono>./atualizar_listas.sh</span> <span>on your computer. It builds everything in about a minute and fits more domains. The button below downloads straight to the M5 (slower, fits fewer).</span></p>
+<p class=muted style="margin:0"><span>Recommended: with the M5 on USB, run</span> <span class=mono>./update_lists.sh</span> <span>on your computer. It builds everything in about a minute and fits more domains. The button below downloads straight to the M5 (slower, fits fewer).</span></p>
 <textarea id=lt aria-label="Blocklist URLs"></textarea>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class=pri onclick=saveL(0)>Save</button><button onclick=saveL(1)>Save and download on the M5</button></div></section>
 <section class=card><div class=tbl><table><thead><tr><th>List</th><th>Status</th><th style="text-align:right">Domains</th></tr></thead><tbody id=ls></tbody></table></div></section></div>
@@ -272,7 +272,7 @@ const T={1:'A',28:'AAAA',5:'CNAME',12:'PTR',15:'MX',16:'TXT',33:'SRV',65:'HTTPS'
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ago=s=>s<60?s+'s':s<3600?Math.floor(s/60)+'min':s<86400?Math.floor(s/3600)+'h':Math.floor(s/86400)+'d';
 const post=(u,b)=>fetch(u,{method:'POST',body:b?new URLSearchParams(b):null});
-// mascote: os mesmos 12 corpos do firmware
+// mascot: the same 12 bodies as the firmware
 const B=[['..##........##..','.####......####.','.##############.','################','################','################','################','################','.##############.','.##############.','..############..','...##########...','.....######.....','.......##.......'],
 ['......####......','....########....','...##########...','..############..','.##############.','.##############.','################','################','################','################','################','.##############.','.##.###..###.##.','................'],
 ['.......**.......','.......##.......','..############..','.##############.','.##############.','################','################','################','################','.##############.','.##############.','..############..','...##......##...','..###......###..'],

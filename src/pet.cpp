@@ -7,9 +7,9 @@
 
 namespace Pet {
 
-// ---------- nomes: uma palavra so, sem numeros ----------
-// Nomes que funcionam em qualquer idioma: curtos, faceis de pronunciar e sem sentido ruim.
-// So ASCII (as fontes do M5 nao tem acento).
+// ---------- names: a single word, no numbers ----------
+// Names that work in any language: short, easy to pronounce and with no bad meaning.
+// ASCII only (the M5 fonts have no accented characters).
 static const char* const FIRST[] PROGMEM = {
   "Mochi", "Tofu", "Miso", "Yuzu", "Boba", "Taco", "Nacho", "Sushi", "Ramen", "Udon", "Bao", "Waffle", "Muffin",
   "Cookie", "Donut", "Bagel", "Pretzel", "Churro", "Pudding", "Biscuit", "Cupcake", "Brownie", "Toffee", "Fudge",
@@ -58,13 +58,13 @@ static Preferences prefs;
 static String      s_name;
 static bool        s_born = false;
 static uint8_t     s_model = 0;
-static uint32_t    s_base = 0;   // total bloqueado quando o mascote nasceu do zero
+static uint32_t    s_base = 0;   // total blocked when the mascot was born from scratch
 
 uint32_t combos() { return (uint32_t)NF; }
 
 String randomName() {
   String n;
-  do {  // nunca repete o nome atual
+  do {  // never repeat the current name
     uint32_t r = esp_random() ^ (uint32_t)ESP.getEfuseMac() ^ micros();
     n = FIRST[r % NF];
   } while (n == s_name && NF > 1);
@@ -116,7 +116,7 @@ bool setName(const String& in) {
   bool sp = false;
   for (size_t i = 0; i < in.length() && n.length() < 18; i++) {
     char c = in[i];
-    if (c < 32 || c > 126) continue;  // so ASCII: a tela nao tem acento
+    if (c < 32 || c > 126) continue;  // ASCII only: the screen has no accented characters
     if (c == ' ') { if (!n.length() || sp) continue; sp = true; }
     else sp = false;
     n += c;
@@ -130,7 +130,7 @@ bool setName(const String& in) {
   return true;
 }
 
-// ---------- niveis ----------
+// ---------- levels ----------
 static const uint32_t LV_AT[] = {0, 100, 1000, 10000, 100000, 1000000};
 static const char* const LV_PT[] = {"Filhote", "Comilao", "Cacador", "Guardiao", "Lenda", "Buraco negro"};
 static const char* const LV_EN[] = {"Hatchling", "Muncher", "Hunter", "Guardian", "Legend", "Black hole"};
@@ -147,10 +147,10 @@ int level(uint32_t total, float* frac) {
 }
 const char* levelName(int lv) { return T(LV_EN, LV_PT)[constrain(lv, 1, NLV) - 1]; }
 
-// ---------- humor ----------
+// ---------- mood ----------
 static Mood     s_mood = FELIZ;
 static uint32_t lastQ = 0, lastB = 0, seenQ = 0, seenB = 0;
-static uint32_t ring[60];      // bloqueios acumulados por segundo (ultimo minuto)
+static uint32_t ring[60];      // cumulative blocks per second (last minute)
 static uint32_t ringSec = 0;
 static bool     ringInit = false;
 static int      lastLevel = 0;
@@ -159,7 +159,7 @@ static uint32_t perMin = 0;
 
 static int hourNow() {
   time_t t = time(nullptr);
-  if (t < 1700000000) return -1;  // relogio ainda nao sincronizado
+  if (t < 1700000000) return -1;  // clock not synced yet
   struct tm tm;
   localtime_r(&t, &tm);
   return tm.tm_hour;

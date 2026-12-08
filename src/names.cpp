@@ -1,7 +1,7 @@
-// Descobre o nome dos aparelhos que fazem consultas:
-//  - mDNS reverso (PTR x.x.x.x.in-addr.arpa) enviado direto ao aparelho: Mac, iPhone, Linux, impressoras
-//  - NetBIOS node status (porta 137): Windows
-//  - nomes manuais definidos no painel, salvos em /names.txt
+// Discovers the names of devices that send queries:
+//  - reverse mDNS (PTR x.x.x.x.in-addr.arpa) sent straight to the device: Mac, iPhone, Linux, printers
+//  - NetBIOS node status (port 137): Windows
+//  - manual names set in the dashboard, saved to /names.txt
 #include "names.h"
 #include <WiFi.h>
 #include <WiFiUdp.h>
@@ -13,9 +13,9 @@ namespace Names {
 struct Entry {
   uint32_t ip;
   char     name[32];
-  uint8_t  src;      // 0 = desconhecido, 1 = automatico, 2 = manual
-  uint32_t tried;    // millis da ultima tentativa automatica
-  uint8_t  q;        // qualidade do nome automatico: 1 = NetBIOS, 2 = mDNS (preferido)
+  uint8_t  src;      // 0 = unknown, 1 = automatic, 2 = manual
+  uint32_t tried;    // millis of the last automatic attempt
+  uint8_t  q;        // automatic name quality: 1 = NetBIOS, 2 = mDNS (preferred)
 };
 
 static const int    MAXE = 48;
@@ -24,7 +24,7 @@ static Entry        tab[MAXE];
 static int          n = 0;
 static WiFiUDP      mdns, nb;
 static bool         sockOk = false;
-static int          pending = -1;      // entrada sendo resolvida agora
+static int          pending = -1;      // entry being resolved right now
 static uint32_t     pendingAt = 0;
 static uint32_t     lastScan = 0;
 
@@ -36,7 +36,7 @@ static Entry* add(uint32_t ip) {
   Entry* e = find(ip);
   if (e) return e;
   if (n < MAXE) e = &tab[n++];
-  else {  // tabela cheia: reaproveita a automatica mais antiga
+  else {  // table full: reuse the oldest automatic entry
     e = nullptr;
     for (int i = 0; i < n; i++) if (tab[i].src != 2 && (!e || tab[i].tried < e->tried)) e = &tab[i];
     if (!e) return nullptr;
@@ -98,12 +98,12 @@ void setManual(uint32_t ip, const String& name) {
   } else {
     e->name[0] = 0;
     e->src = 0;
-    e->tried = 0;  // tenta descobrir de novo
+    e->tried = 0;  // try discovering again
   }
   save();
 }
 
-// ---------- descoberta automatica ----------
+// ---------- automatic discovery ----------
 static int readName(const uint8_t* p, int len, int off, char* out, int outLen, int depth = 0) {
   int o = 0, end = -1;
   while (off < len && depth < 8) {
@@ -143,7 +143,7 @@ static void sendMdns(uint32_t ip) {
   }
   pkt[o++] = 0;
   pkt[o++] = 0; pkt[o++] = 12;      // PTR
-  pkt[o++] = 0x80; pkt[o++] = 1;    // IN, pede resposta unicast
+  pkt[o++] = 0x80; pkt[o++] = 1;    // IN, request unicast response
   mdns.beginPacket(a, 5353);
   mdns.write(pkt, o);
   mdns.endPacket();
@@ -163,7 +163,7 @@ static void sendNetbios(uint32_t ip) {
 static void setAuto(uint32_t ip, const char* name, uint8_t q) {
   Entry* e = find(ip);
   if (!e || e->src == 2 || !name[0]) return;
-  if (e->src == 1 && e->q > q) return;  // ja tem um nome melhor
+  if (e->src == 1 && e->q > q) return;  // already has a better name
   strlcpy(e->name, name, sizeof(e->name));
   e->src = 1;
   e->q = q;
@@ -223,7 +223,7 @@ void loop() {
   if (!sockOk || !WiFi.isConnected()) return;
   readReplies();
   uint32_t now = millis();
-  // registra aparelhos novos vistos no log
+  // register new devices seen in the log
   if (now - lastScan > 3000) {
     lastScan = now;
     static LogEntry e[LOG_N];
@@ -231,13 +231,13 @@ void loop() {
     for (int i = 0; i < c; i++)
       if (e[i].ip != (uint32_t)WiFi.localIP() && !find(e[i].ip)) add(e[i].ip);
   }
-  // uma descoberta por vez, 1,5 s de espera cada
+  // one discovery at a time, 1.5 s wait each
   if (pending >= 0 && now - pendingAt < 1500) return;
   pending = -1;
   for (int i = 0; i < n; i++) {
     Entry& t = tab[i];
     if (t.src) continue;
-    if (t.tried && now - t.tried < 10UL * 60UL * 1000UL) continue;  // tenta de novo a cada 10 min
+    if (t.tried && now - t.tried < 10UL * 60UL * 1000UL) continue;  // retry every 10 min
     if (t.ip == (uint32_t)WiFi.gatewayIP()) continue;
     t.tried = now ? now : 1;
     pending = i;

@@ -6,8 +6,8 @@ namespace BL {
 
 struct ListStatus {
   String   url;
-  int32_t  domains;  // dominios lidos dessa lista
-  int16_t  code;     // HTTP code, -1 erro conexao, -2 pulada (flash cheio)
+  int32_t  domains;  // domains read from this list
+  int16_t  code;     // HTTP code, -1 connection error, -2 skipped (flash full)
 };
 
 typedef void (*ProgressCb)();
@@ -15,17 +15,17 @@ typedef void (*ProgressCb)();
 bool     begin();
 void     setProgressCb(ProgressCb cb);
 
-// Thread-safe (chamado pela task de DNS)
+// Thread-safe (called from the DNS task)
 bool     isBlocked(const char* domain);
 
 bool     ready();
 bool     updating();
 uint32_t count();
-uint32_t lastUpdate();     // epoch da ultima atualizacao (0 = nunca)
-bool     update();          // bloqueante: baixa todas as listas
-void     fixTime();         // corrige data da ultima atualizacao quando o NTP sincroniza
+uint32_t lastUpdate();     // epoch of the last update (0 = never)
+bool     update();          // blocking: downloads all lists
+void     fixTime();         // fixes the last-update date once NTP syncs
 
-// progresso da atualizacao
+// update progress
 extern volatile int      curList, numLists;
 extern volatile uint32_t curBytes, totalAdded;
 extern String            curName;
