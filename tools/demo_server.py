@@ -19,9 +19,9 @@ WEB = ROOT / "web"
 
 # Rendered on every request, so edits in web/ show up on reload.
 PAGES = {"/": "dashboard.html", "/login": "login.html", "/setup": "portal.html", "/style.css": "style.css", "/i18n.js": "i18n.js"}
-TEXT = {"allow": "", "block": "# examples\nads.example.com\n*tracker*\ntiktok.com\ntiktokv.com\ntiktokcdn.com\ntiktokcdn-us.com\nbyteoversea.com\nibytedtos.com\nmusical.ly\n", "local": "192.168.0.50 nas.home\n"}
-DEVICES = [["192.168.0.23", "iPhone", 4210, 1032, 0], ["192.168.0.31", "Laptop", 3120, 588, 0],
-           ["192.168.0.40", "Living-room-TV", 1890, 211, 0], ["192.168.0.57", "", 640, 46, 1]]
+TEXT = {"groups": "[Kids]\nmembers=192.168.0.23,aa:bb:cc:dd:ee:01\ntime=22:00-07:00\nroblox.com\nrbxcdn.com\n", "allow": "", "block": "# examples\nads.example.com\n*tracker*\ntiktok.com\ntiktokv.com\ntiktokcdn.com\ntiktokcdn-us.com\nbyteoversea.com\nibytedtos.com\nmusical.ly\n", "local": "192.168.0.50 nas.home\n"}
+DEVICES = [["192.168.0.23", "iPhone", 4210, 1032, 0, "aa:bb:cc:dd:ee:01"], ["192.168.0.31", "Laptop", 3120, 588, 0, "aa:bb:cc:dd:ee:02"],
+           ["192.168.0.40", "Living-room-TV", 1890, 211, 0, ""], ["192.168.0.57", "", 640, 46, 1, "aa:bb:cc:dd:ee:04"]]
 LANG = {"l": "en"}
 
 T0 = time.time()
@@ -54,6 +54,7 @@ def stats() -> dict:
         "pn": "Mochi", "plv": 4, "pln": "Guardian", "pf": 0.31, "pm": "feliz", "pc": 494,
         "pmod": 0, "lang": LANG["l"], "board": "M5StickC Plus",
         "pu": 0, "ch": 3_412, "ce": 96, "fw": 5_831, "pd": 1,
+        "qt": [5_210, 2_480, 1_390, 210, 120], "src": [1_877, 3_412, 64, 5_520, 311, 0], "u0": "1.1.1.1", "u1": "8.8.8.8",
         "h": hours, "top": TOP,
         "log": [[d, b, ip, t, (i * 7) % 300, n] for i, (d, b, ip, t, n) in enumerate(LOG)],
     }
@@ -78,7 +79,12 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, json.dumps({"text": "", "st": []}), "application/json")
         if path == "/api/dns":
             return self._send(200, json.dumps({"d1": "1.1.1.1", "d2": "8.8.8.8", "aud": 7}), "application/json")
-        if path in ("/api/allow", "/api/block", "/api/local"):
+        if path == "/api/log":
+            rows = [[d, b, ip, t, (i * 7) % 300, n] for i, (d, b, ip, t, n) in enumerate(LOG)]
+            rows.insert(1, ["metrics.example-news.com", 2, "192.168.0.31", 1, 12, "Laptop"])
+            rows.insert(3, ["nas.home", 4, "192.168.0.31", 1, 20, "Laptop"])
+            return self._send(200, json.dumps(rows), "application/json")
+        if path in ("/api/allow", "/api/block", "/api/local", "/api/groups"):
             return self._send(200, TEXT[path[5:]], "text/plain")
         if path == "/api/devices":
             return self._send(200, json.dumps(DEVICES), "application/json")

@@ -19,6 +19,7 @@
 <div class=legend><span><i style="background:#2C3038"></i>Queries</span><span><i style="background:#3DDC84"></i>Blocked</span></div></div>
 <div class=chart id=chart role=img aria-label="Queries and blocks over time"></div><div class=axis id=axis></div></section>
 <section class="card side"><h2>Top blocked</h2><div id=top style="display:flex;flex-direction:column;gap:14px"></div></section></div>
+<div class=row><section class="card side"><h2>Query types</h2><div id=qty class=bars></div></section><section class="card side"><h2>Answered by</h2><div id=srcs class=bars></div></section></div>
 <div class=row>
 <section class="card grow"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Recent queries</h2><a href=# onclick="go('log');return false" class=muted style="font-size:13px">See full log →</a></div>
 <div class=tbl><table><thead><tr><th>Domain</th><th>Type</th><th>Device</th><th>Client</th><th style="text-align:right">Status</th></tr></thead><tbody id=rec></tbody></table></div></section>
@@ -34,13 +35,15 @@
 <div class=card><h2>Project</h2><p style="margin:0"><span>Sinkling is open source, created by</span> <a class=ac href="https://github.com/ajdamiao" target=_blank rel=noopener>@ajdamiao</a>.</p>
 <p class="muted mono" style="margin:0;font-size:12px">github.com/ajdamiao</p><!--#include partials/github-button.html--></div></section></div></div>
 
-<div id=log class=tab style="display:none"><section class=card><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><h2>Query log</h2>
-<label style="display:flex;align-items:center;gap:8px;margin:0"><input type=checkbox id=ob style="width:auto"> blocked only</label></div>
+<div id=log class=tab style="display:none;flex-direction:column"><section class=card><h2>Query log</h2>
+<div class=filters><input id=lq type=search placeholder="Search domain" aria-label="Search domain" oninput=logSoon() autocomplete=off><select id=lcl aria-label="Device" onchange=loadLog()><option value="">All devices</option></select>
+<label style="display:flex;align-items:center;gap:8px;margin:0;white-space:nowrap"><input type=checkbox id=ob style="width:auto" onchange=loadLog()> blocked only</label></div>
+<p class=muted id=lcount style="margin:0;font-size:12px"></p>
 <div class=tbl><table><thead><tr><th>Domain</th><th>Type</th><th>Device</th><th>Client</th><th>Status</th><th style="text-align:right">Ago</th><th></th></tr></thead><tbody id=lg></tbody></table></div></section></div>
 
-<div id=devs class=tab style="display:none"><section class=card><h2>Devices</h2>
-<p class=muted style="margin:0">Devices that used Sinkling since it started. Turn filtering off for a device to never block its queries. Devices are recognized by IP, so give them a fixed IP on your router.</p>
-<div class=tbl><table><thead><tr><th>Device</th><th>Client</th><th style="text-align:right">Queries</th><th style="text-align:right">Blocked</th><th style="text-align:right">Rate</th><th style="text-align:right">Filtering</th></tr></thead><tbody id=dv></tbody></table></div></section></div>
+<div id=devs class=tab style="display:none;flex-direction:column"><section class=card><h2>Devices</h2>
+<p class=muted style="margin:0">Devices that used Sinkling since it started. Turn filtering off for a device to never block its queries. When the MAC address is known, the device is recognized by it even if its IP changes.</p>
+<div class=tbl><table><thead><tr><th>Device</th><th>Client</th><th>MAC</th><th style="text-align:right">Queries</th><th style="text-align:right">Blocked</th><th style="text-align:right">Rate</th><th style="text-align:right">Filtering</th></tr></thead><tbody id=dv></tbody></table></div></section></div>
 
 <div id=lists class=tab style="display:none;flex-direction:column;gap:12px"><section class=card><h2>Blocklists</h2>
 <p class=muted style="margin:0"><span>Recommended: with the M5 on USB, run</span> <span class=mono>./update_lists.sh</span> <span>on your computer. It builds everything in about a minute and fits more domains. The button below downloads straight to the M5 (slower, fits fewer).</span></p>
@@ -49,6 +52,14 @@
 <section class=card><div class=tbl><table><thead><tr><th>List</th><th>Status</th><th style="text-align:right">Domains</th></tr></thead><tbody id=ls></tbody></table></div></section></div>
 
 <div id=sites class=tab style="display:none;flex-direction:column;gap:12px">
+<section class=card><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2>Apply to</h2><button onclick=editG(-1)>New group</button></div>
+<p class=muted style="margin:0">Everyone, or a group of devices. A group can block sites only at certain times, like bedtime.</p>
+<div class="seg wrapseg" id=gtabs role=group aria-label="Apply to"></div><div id=ginfo style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px"></div>
+<form id=gedit class=gedit hidden onsubmit="return saveG(event)"><div><label for=gn>Group name</label><input id=gn maxlength=24 placeholder="e.g. Kids"></div>
+<div><label>Devices in this group</label><div id=gdev class=checks></div></div>
+<div><label style="display:flex;align-items:center;gap:8px"><input type=checkbox id=gall style="width:auto" onchange="$('gtime').style.display=this.checked?'none':'flex'"> All day</label>
+<div id=gtime style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class=muted>Only between</span><input type=time id=gf style="width:auto"><span class=muted>and</span><input type=time id=gt style="width:auto"></div></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class=pri type=submit>Save group</button><button type=button onclick="$('gedit').hidden=true">Cancel</button><button type=button class=warn id=gdel onclick=delG()>Delete group</button></div></form></section>
 <section class=card><h2>Block a site</h2><p class=muted style="margin:0">Blocks it on every device on your network, subdomains included. Paste a link or type the address.</p>
 <form onsubmit="return addSite(event)" style="display:flex;gap:8px;flex-wrap:wrap"><input id=sin placeholder="e.g. tiktok.com" aria-label="Site to block" style="flex:1 1 260px;min-width:0" autocomplete=off><button class=pri type=submit>Block</button></form></section>
 <section class=card><h2>Popular sites</h2><p class=muted style="margin:0">One click blocks the site and the app, with every domain they use.</p><div class=sgrid id=pop></div></section>
@@ -60,7 +71,7 @@
 <textarea id=bt2 aria-label="Blocked domains"></textarea><div><button class=pri onclick="saveT('block','bt2')">Save</button></div></section>
 <section class="card side"><h2>Allowed domains</h2><p class=muted style="margin:0">One per line. Allows the domain and its subdomains, even if a list or a rule blocks them. * works here too.</p>
 <textarea id=at aria-label="Allowed domains"></textarea><div><button class=pri onclick="saveT('allow','at')">Save</button></div></section></div>
-<section class=card><h2>Local DNS records</h2><p class=muted style="margin:0">Names that Sinkling answers itself, one per line: IP and name. Example: <span class=mono>192.168.0.50 nas.home</span></p>
+<section class=card><h2>Local DNS records</h2><p class=muted style="margin:0"><span>Names that Sinkling answers itself, one per line: an IP and a name, or an alias and the local name it points to. Examples:</span> <span class=mono>192.168.0.50 nas.home</span> · <span class=mono>files.home nas.home</span></p>
 <textarea id=lr aria-label="Local DNS records" style="min-height:140px"></textarea><div><button class=pri onclick="saveT('local','lr')">Save</button></div></section></div>
 
 <div id=cfg class=tab style="display:none;flex-direction:column;gap:12px">
@@ -124,10 +135,12 @@ function mdls(){$('mdls').innerHTML=B.map((_,i)=>`<button type=button class="mdl
 document.querySelectorAll('#mdls canvas').forEach((c,i)=>pet(c,i))}
 function go(n){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.t==n));
 document.querySelectorAll('.tab').forEach(x=>x.style.display=x.id==n?'flex':'none');
-if(n=='lists')loadL();if(n=='allow')loadA();if(n=='devs')loadV();if(n=='sites')loadS();if(n=='cfg'){loadD();mdls()}}
+if(n=='lists')loadL();if(n=='allow')loadA();if(n=='devs')loadV();if(n=='sites')loadS();if(n=='log'){devSel();loadLog()}if(n=='cfg'){loadD();mdls()}}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
-function act(e){return e[0]=='(root)'?'':`<td style="text-align:right"><button class=sm onclick="rule('${e[1]?'allow':'block'}','${esc(e[0])}')">${t(e[1]?'Allow':'Block')}</button></td>`}
-function row(e,age){return `<tr><td class=d>${esc(e[0])}</td><td class=muted>${T[e[3]]||e[3]}</td><td><button class="nm${e[5]?'':' no'}" onclick="ren('${e[2]}','${esc(e[5]).replace(/'/g,'')}')" title="${t('Click to name it')}">${e[5]?esc(e[5]):t('name it')}</button></td><td class="muted d">${e[2]}</td><td style="${age?'':'text-align:right;'}color:${e[1]?AC:'#8B9099'};font-weight:500">${e[1]?t('Blocked'):t('Allowed')}</td>${age?`<td class=muted style="text-align:right">${ago(e[4])}</td>`+act(e):''}</tr>`}
+// status: 0 allowed, 1 blocked, 2 blocked through a CNAME, 3 refused (too many queries), 4 local record
+const STS=s=>[[t('Allowed'),'#8B9099'],[t('Blocked'),AC],[t('Blocked (CNAME)'),AC],[t('Refused'),AM],[t('Local'),'#ECEDEF']][s]||[String(s),'#8B9099'];
+function act(e){const a=e[1]==0?'block':e[1]==1||e[1]==2?'allow':'';return `<td style="text-align:right">${a&&e[0]!='(root)'?`<button class=sm onclick="rule('${a}','${esc(e[0])}')">${t(a=='allow'?'Allow':'Block')}</button>`:''}</td>`}
+function row(e,age){return `<tr><td class=d>${esc(e[0])}</td><td class=muted>${T[e[3]]||e[3]}</td><td><button class="nm${e[5]?'':' no'}" onclick="ren('${e[2]}','${esc(e[5]).replace(/'/g,'')}')" title="${t('Click to name it')}">${e[5]?esc(e[5]):t('name it')}</button></td><td class="muted d">${e[2]}</td><td style="${age?'':'text-align:right;'}color:${STS(e[1])[1]};font-weight:500;white-space:nowrap">${STS(e[1])[0]}</td>${age?`<td class=muted style="text-align:right">${ago(e[4])}</td>`+act(e):''}</tr>`}
 function draw(){const j=J;if(!j)return;
 $('addr').textContent=j.ip+' · sinkling.local';
 $('pill').style.color=j.en?AC:AM;$('pt').textContent=j.en?t('Blocking on'):t('Paused')+(j.pu?' · '+left(j.pu):'');$('tg').textContent=t(j.en?'Pause blocking':'Resume blocking');
@@ -138,7 +151,8 @@ $('pc').textContent=F(q?100*b/q:0,1)+'%';$('dm').textContent=N(j.dom);$('lc').te
 chart();
 const tm=j.top.length?j.top[0][1]:1;$('top').innerHTML=j.top.slice(0,6).map(x=>`<div style="display:flex;flex-direction:column;gap:6px"><div class=kv><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:Inter,sans-serif;font-size:13px">${esc(x[0])}</span><span class=muted>${N(x[1])}</span></div><div class=track><b style="width:${Math.round(x[1]/tm*100)}%"></b></div></div>`).join('')||`<span class=muted>${t('nothing blocked yet')}</span>`;
 $('rec').innerHTML=j.log.slice(0,7).map(e=>row(e,0)).join('')||`<tr><td class=muted>${t('no queries yet')}</td></tr>`;
-$('lg').innerHTML=j.log.filter(e=>!$('ob').checked||e[1]).map(e=>row(e,1)).join('');
+if(j.qt)bars('qty',[['A',j.qt[0]],['AAAA',j.qt[1]],['HTTPS',j.qt[2]],['PTR',j.qt[3]],[t('Other'),j.qt[4],'#8B9099']]);
+if(j.src)bars('srcs',[[t('Blocked'),j.src[0]],[t('Cache'),j.src[1],'#ECEDEF'],[t('Local records'),j.src[2],'#ECEDEF'],[j.u0,j.src[3],'#8B9099']].concat(j.u1!=j.u0?[[j.u1,j.src[4],'#8B9099']]:[],j.src[5]?[[t('Refused (too many queries)'),j.src[5],AM]]:[]));
 const dv=[[t('Board'),j.board||'M5StickC Plus'],['IP',j.ip],['Upstream',j.us],[t('Answered from cache'),j.ch+j.fw?N(j.ch)+' · '+F(100*j.ch/(j.ch+j.fw),0)+'%':'0'],['Wi-Fi',j.rssi+' dBm']];if(j.bat>=0)dv.push([t('Battery'),j.bat+'%'+(j.chg?' · '+t('charging'):'')]);dv.push([t('Free memory'),N(Math.round(j.heap/1024))+' KB'],[t('Uptime'),ago(j.up)]);
 $('dev').innerHTML=dv.map(k=>`<div class=kv><span class=muted>${k[0]}</span><span>${esc(k[1])}</span></div>`).join('');
 $('fl').textContent=F(j.fu/1048576,2)+' / '+F(j.ft/1048576,2)+' MB';$('flb').style.width=Math.round(100*j.fu/j.ft)+'%';
@@ -156,7 +170,14 @@ $('chart').innerHTML=d.map(h=>`<div style="height:${Math.max(2,Math.round(h[0]/m
 if(R){const dd=k=>{const x=new Date(Date.now()-k*864e5);return x.toLocaleDateString(LOC[L],{day:'2-digit',month:'2-digit'})};$('axis').innerHTML=[29,22,15,8].map(k=>`<span>${dd(k)}</span>`).join('')+`<span>${t('today')}</span>`;
 if(HD&&!HD.ok)$('axis').innerHTML=`<span>${t('Waiting for the clock to sync…')}</span>`}
 else{const H=new Date().getHours(),hh=k=>String((H-k+24)%24).padStart(2,'0')+'h';$('axis').innerHTML=[23,18,12,6].map(k=>`<span>${hh(k)}</span>`).join('')+`<span>${t('now')}</span>`}}
-async function st(){try{J=await(await get('/api/stats')).json();if(R&&Date.now()-HT>60000)loadH();if(J.lang&&J.lang!=L)setLang(J.lang,0);draw()}catch(e){}}
+function bars(id,rows){const tot=rows.reduce((a,r)=>a+r[1],0)||1;
+$(id).innerHTML=rows.map(r=>`<div style="display:flex;flex-direction:column;gap:6px"><div class=kv><span style="font-family:Inter,sans-serif;font-size:13px">${esc(r[0])}</span><span class=muted>${N(r[1])} · ${F(100*r[1]/tot,0)}%</span></div><div class=track><b style="width:${Math.round(100*r[1]/tot)}%;background:${r[2]||AC}"></b></div></div>`).join('')}
+let LT=0;function logSoon(){clearTimeout(LT);LT=setTimeout(loadLog,250)}
+async function loadLog(){const p=new URLSearchParams({q:$('lq').value.trim().toLowerCase(),ip:$('lcl').value,b:$('ob').checked?1:0});
+try{const d=await(await get('/api/log?'+p)).json();$('lg').innerHTML=d.map(e=>row(e,1)).join('')||`<tr><td class=muted>${t('Nothing found')}</td></tr>`;$('lcount').textContent=N(d.length)+' '+t('queries')}catch(e){}}
+async function devSel(){try{DEV=await(await get('/api/devices')).json()}catch(e){return}const v=$('lcl').value;
+$('lcl').innerHTML=`<option value="">${t('All devices')}</option>`+DEV.map(c=>`<option value="${c[0]}">${esc(c[1]||c[0])}${c[1]?' · '+c[0]:''}</option>`).join('');$('lcl').value=v}
+async function st(){try{J=await(await get('/api/stats')).json();if($('log').style.display!='none')loadLog();if(R&&Date.now()-HT>60000)loadH();if(J.lang&&J.lang!=L)setLang(J.lang,0);draw()}catch(e){}}
 window.onLang=()=>{draw();if($('cfg').style.display!='none')mdls()};
 setInterval(st,2000);st();if(location.hash.length>1)go(location.hash.slice(1));
 function menu(o){$('pmenu').hidden=!o;$('tg').setAttribute('aria-expanded',o)}
@@ -166,8 +187,8 @@ document.addEventListener('click',e=>{if(!e.target.closest('.pmenu'))menu(0)});
 document.addEventListener('keydown',e=>{if(e.key=='Escape')menu(0)});
 function rule(a,d){if(confirm(t(a=='allow'?'Always allow':'Always block')+' '+d+'?'))post('/api/rule',{a,d}).then(()=>alert(t('Saved!')))}
 async function loadV(){const d=await(await get('/api/devices')).json();
-$('dv').innerHTML=d.map(c=>`<tr><td><button class="nm${c[1]?'':' no'}" onclick="ren('${c[0]}','${esc(c[1]).replace(/'/g,'')}');setTimeout(loadV,500)">${c[1]?esc(c[1]):t('name it')}</button></td><td class="muted d">${c[0]}</td><td class=muted style="text-align:right">${N(c[2])}</td><td style="text-align:right;color:${AC}">${N(c[3])}</td><td class=muted style="text-align:right">${F(c[2]?100*c[3]/c[2]:0,1)}%</td><td style="text-align:right"><button class="sm${c[4]?' warn':''}" onclick="byp('${c[0]}',${c[4]?0:1})" aria-pressed=${!c[4]}>${t(c[4]?'Off':'On')}</button></td></tr>`).join('')||`<tr><td class=muted>${t('no queries yet')}</td></tr>`}
-function byp(ip,on){if(on&&!confirm(t('Turn filtering off for')+' '+ip+'? '+t('Ads will show on this device.')))return;post('/api/bypass',{ip,on}).then(loadV)}
+DEV=d;$('dv').innerHTML=d.map(c=>`<tr><td><button class="nm${c[1]?'':' no'}" onclick="ren('${c[0]}','${esc(c[1]).replace(/'/g,'')}');setTimeout(loadV,500)">${c[1]?esc(c[1]):t('name it')}</button></td><td class="muted d">${c[0]}</td><td class="muted d">${c[5]||'–'}</td><td class=muted style="text-align:right">${N(c[2])}</td><td style="text-align:right;color:${AC}">${N(c[3])}</td><td class=muted style="text-align:right">${F(c[2]?100*c[3]/c[2]:0,1)}%</td><td style="text-align:right"><button class="sm${c[4]?' warn':''}" onclick="byp('${c[5]||c[0]}','${c[5]?c[0]:''}',${c[4]?0:1})" aria-pressed=${!c[4]}>${t(c[4]?'Off':'On')}</button></td></tr>`).join('')||`<tr><td class=muted>${t('no queries yet')}</td></tr>`}
+function byp(id,id2,on){if(on&&!confirm(t('Turn filtering off for')+' '+(id2||id)+'? '+t('Ads will show on this device.')))return;post('/api/bypass',{id,id2,on}).then(loadV)}
 // Block sites tab: edits the same rules as Domains > Blocked domains
 const POP=[['YouTube','youtube.com youtu.be googlevideo.com ytimg.com youtubei.googleapis.com youtube-nocookie.com'],
 ['TikTok','tiktok.com tiktokv.com tiktokcdn.com tiktokcdn-us.com byteoversea.com ibytedtos.com musical.ly'],
@@ -176,20 +197,45 @@ const POP=[['YouTube','youtube.com youtu.be googlevideo.com ytimg.com youtubei.g
 ['Netflix','netflix.com nflxvideo.net nflximg.net nflxext.com nflxso.net'],['Twitch','twitch.tv ttvnw.net jtvnw.net'],
 ['Discord','discord.com discord.gg discordapp.com discordapp.net discord.media'],['Reddit','reddit.com redd.it redditmedia.com redditstatic.com'],
 ['Roblox','roblox.com rbxcdn.com'],['Pinterest','pinterest.com pinimg.com']].map(x=>[x[0],x[1].split(' ')]);
-let SL=[];
+let SL=[],GR=[],GI=-1,DEV=[],GE=-1;
 const clean=v=>v.trim().toLowerCase().replace(/^[a-z]+:\/\//,'').replace(/[\/?#:].*$/,'').replace(/^www\./,'').replace(/\.$/,'');
-const rules=()=>SL.map(l=>l.replace(/#.*/,'').trim().toLowerCase()).filter(Boolean);
-async function loadS(){SL=(await(await get('/api/block')).text()).split('\n');drawS()}
-function saveS(){return post('/api/block',{t:SL.filter((l,i)=>l.trim()||i<SL.length-1).join('\n').replace(/\n*$/,'\n')}).then(drawS)}
+const norm=l=>l.replace(/#.*/,'').trim().toLowerCase();
+// rules of the selected target: everyone (Domains > Blocked) or one group
+const lines=()=>GI<0?SL:GR[GI].lines,setL=v=>{if(GI<0)SL=v;else GR[GI].lines=v};
+const rules=()=>lines().map(norm).filter(Boolean);
+function parseG(x){const g=[];x.split('\n').forEach(l=>{const s=l.trim();if(/^\[.*\]$/.test(s))g.push({name:s.slice(1,-1),members:[],time:'',lines:[]});
+else if(g.length){const c=g[g.length-1];if(s.startsWith('members='))c.members=s.slice(8).split(',').map(x=>x.trim()).filter(Boolean);else if(s.startsWith('time='))c.time=s.slice(5);else if(s)c.lines.push(s)}});return g}
+const serG=()=>GR.map(g=>`[${g.name}]\nmembers=${g.members.join(',')}\n`+(g.time?`time=${g.time}\n`:'')+g.lines.map(l=>l+'\n').join('')).join('');
+async function loadS(){const[b,g,d]=await Promise.all([get('/api/block').then(r=>r.text()),get('/api/groups').then(r=>r.text()),get('/api/devices').then(r=>r.json())]);
+SL=b.split('\n');GR=parseG(g);DEV=d;if(GI>=GR.length)GI=-1;drawG();drawS()}
+const saveGroups=()=>post('/api/groups',{t:serG()});
+function saveS(){return(GI<0?post('/api/block',{t:SL.filter((l,i)=>l.trim()||i<SL.length-1).join('\n').replace(/\n*$/,'\n')}):saveGroups()).then(()=>{drawG();drawS()})}
+const devName=id=>{const c=DEV.find(c=>c[0]==id||c[5]==id);return c?(c[1]||c[0]):id};
+function drawG(){$('gtabs').innerHTML=[`<button class="${GI<0?'on':''}" onclick="selG(-1)">${t('Everyone')}</button>`].concat(GR.map((g,i)=>`<button class="${GI==i?'on':''}" onclick="selG(${i})">${esc(g.name)}</button>`)).join('');
+if(GI<0){$('ginfo').innerHTML='';return}const g=GR[GI];
+$('ginfo').innerHTML=`<span class=muted>${g.members.length?[...new Set(g.members.map(devName))].map(esc).join(', '):t('No devices')} · ${g.time?g.time.replace('-',' – '):t('All day')}</span><button class=sm onclick="editG(${GI})">${t('Edit group')}</button>`}
+function selG(i){GI=i;$('gedit').hidden=true;drawG();drawS()}
+function editG(i){GE=i;const g=i<0?{name:'',members:[],time:''}:GR[i];$('gn').value=g.name;
+const ids=DEV.map(c=>c[5]||c[0]);g.members.forEach(m=>{if(!ids.includes(m)&&!DEV.some(c=>c[0]==m))ids.push(m)});
+$('gdev').innerHTML=ids.map(id=>{const c=DEV.find(c=>c[5]==id||c[0]==id),on=g.members.includes(id)||(c&&(g.members.includes(c[0])||g.members.includes(c[5])));
+return `<label class=chk><input type=checkbox value="${esc(id)}"${on?' checked':''}> <span>${esc(c?(c[1]||c[0]):id)}</span> <span class="muted mono">${c?c[0]:''}</span></label>`}).join('')||`<span class=muted>${t('No devices seen yet. Devices show up here after they use Sinkling.')}</span>`;
+const tm=g.time.split('-');$('gall').checked=!g.time;$('gtime').style.display=g.time?'flex':'none';$('gf').value=tm[0]||'22:00';$('gt').value=tm[1]||'07:00';
+$('gdel').style.display=i<0?'none':'';$('gedit').hidden=false;$('gn').focus()}
+function saveG(e){e.preventDefault();const name=$('gn').value.replace(/[\[\]\n\r]/g,'').trim();if(!name){alert(t('Give the group a name'));return false}
+const members=[...$('gdev').querySelectorAll('input:checked')].map(x=>x.value);if(!members.length){alert(t('Choose at least one device'));return false}
+const all=$('gall').checked;if(!all&&(!$('gf').value||!$('gt').value)){alert(t('Set both times'));return false}
+const g={name,members,time:all?'':$('gf').value+'-'+$('gt').value,lines:GE<0?[]:GR[GE].lines};if(GE<0){GR.push(g);GI=GR.length-1}else GR[GE]=g;
+$('gedit').hidden=true;saveGroups().then(()=>{drawG();drawS()});return false}
+function delG(){if(GE<0||!confirm(t('Delete this group?')))return;GR.splice(GE,1);GI=-1;$('gedit').hidden=true;saveGroups().then(()=>{drawG();drawS()})}
 function drawS(){const r=new Set(rules()),inPop=new Set(POP.flatMap(p=>p[1]));
 $('pop').innerHTML=POP.map((p,i)=>{const on=p[1].every(d=>r.has(d));return `<button class="site${on?' on':''}" onclick="togPop(${i})" aria-pressed=${on}><b>${esc(p[0])}</b><span>${on?t('Site blocked').replace('Site blocked','Blocked'):t('Not blocked')}</span></button>`}).join('');
 const own=[...r].filter(d=>!inPop.has(d)),pops=POP.filter(p=>p[1].every(d=>r.has(d)));
 $('sl').innerHTML=pops.map(p=>`<div class=srow><span><b>${esc(p[0])}</b> <span class="muted mono">${p[1].length} ${t('domains')}</span></span><button class=sm onclick="togPop(${POP.indexOf(p)})">${t('Unblock')}</button></div>`).join('')+
 own.map(d=>`<div class=srow><span class=mono>${esc(d)}</span><button class=sm onclick="delSite('${esc(d)}')">${t('Unblock')}</button></div>`).join('')||`<span class=muted>${t('No sites blocked yet')}</span>`}
 function addSite(e){e.preventDefault();const d=clean($('sin').value);if(!/^[a-z0-9*][a-z0-9.*_-]*\.[a-z0-9*-]+$/.test(d)){alert(t('Type an address like tiktok.com'));return false}
-if(!rules().includes(d))SL.push(d);$('sin').value='';saveS();return false}
-function delSite(d){SL=SL.filter(l=>l.replace(/#.*/,'').trim().toLowerCase()!=d);saveS()}
-function togPop(i){const p=POP[i][1],r=new Set(rules());if(p.every(d=>r.has(d)))SL=SL.filter(l=>!p.includes(l.replace(/#.*/,'').trim().toLowerCase()));else p.forEach(d=>{if(!r.has(d))SL.push(d)});saveS()}
+if(!rules().includes(d))setL(lines().concat([d]));$('sin').value='';saveS();return false}
+function delSite(d){setL(lines().filter(l=>norm(l)!=d));saveS()}
+function togPop(i){const p=POP[i][1],r=new Set(rules());if(p.every(d=>r.has(d)))setL(lines().filter(l=>!p.includes(norm(l))));else setL(lines().concat(p.filter(d=>!r.has(d))));saveS()}
 function spw(e){e.preventDefault();if($('pn1').value!=$('pn2').value){alert(t('The new passwords do not match'));return false}
 post('/api/password',{old:$('po').value,new:$('pn1').value}).then(async r=>{if(r.ok){alert(t('Password changed'));['po','pn1','pn2'].forEach(i=>$(i).value='');st()}else alert(r.status==403?t('Wrong current password'):t('Use 4 to 64 characters'))});return false}
 function restore(i){const f=i.files[0];if(!f)return;f.text().then(x=>{if(!confirm(t('Restore this backup? Rules and settings are replaced and the device restarts.')))return;
