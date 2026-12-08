@@ -16,6 +16,9 @@
 #include "dns/blocklist.h"
 #include "dns/dnsproxy.h"
 #include "dns/local.h"
+#include "dns/groups.h"
+#include "dns/rules.h"
+#include "net/arp.h"
 #include "pet/pet.h"
 
 namespace Web {
@@ -43,10 +46,40 @@ static void writeFs(const char* path, const String& t) {
   if (f) { f.print(t); f.close(); }
 }
 
+// log entries as JSON: [domain, status, client ip, type, seconds ago, device name]
+// status: 0 allowed, 1 blocked, 2 blocked (CNAME), 3 refused (rate limit), 4 local record
+static void logJson(String& j, const LogEntry* e, int n) {
+  j += "[";
+  for (int i = 0; i < n; i++) {
+    if (i) j += ",";
+    j += "[\"" + jsonEsc(e[i].d) + "\"," + String(e[i].blk) + ",\"" + IPAddress(e[i].ip).toString() + "\"," +
+         String(e[i].type) + "," + String((millis() - e[i].t) / 1000) + ",\"" + jsonEsc(Names::get(e[i].ip)) + "\"]";
+  }
+  j += "]";
+}
+
+// GET /api/log?q=<text>&ip=<client>&b=1: search the last LOG_N queries
+static void apiLog() {
+  WebServer& web = server();
+  IPAddress a;
+  uint32_t ip = a.fromString(web.arg("ip")) ? (uint32_t)a : 0;
+  String q = web.arg("q");
+  q.toLowerCase();
+  q.trim();
+  LogEntry* e = (LogEntry*)malloc(sizeof(LogEntry) * LOG_N);
+  if (!e) { web.send(503, "text/plain", "busy"); return; }
+  int n = St::snapshot(e, LOG_N, web.arg("b") == "1", q.c_str(), ip);
+  String j;
+  j.reserve(n * 90 + 8);
+  logJson(j, e, n);
+  free(e);
+  web.send(200, "application/json", j);
+}
+
 // GET /api/stats: everything the dashboard shows, refreshed every 2 s
 static void apiStats() {
-  static LogEntry e[LOG_N];
-  int n = St::snapshot(e, LOG_N, false);
+  static LogEntry e[10];
+  int n = St::snapshot(e, 10, false);
   char last[60];
   St::lastBlocked(last, sizeof(last));
   String j;
@@ -87,14 +120,17 @@ static void apiStats() {
   j += ",\"top\":[";
   for (int i = 0; i < tn; i++) { if (i) j += ","; j += "[\"" + jsonEsc(te[i].d) + "\"," + String(te[i].n) + "]"; }
   j += "]";
-  // recent queries: [domain, blocked, client ip, type, seconds ago, device name]
-  j += ",\"log\":[";
-  for (int i = 0; i < n; i++) {
-    if (i) j += ",";
-    j += "[\"" + jsonEsc(e[i].d) + "\"," + String(e[i].blk) + ",\"" + IPAddress(e[i].ip).toString() + "\"," +
-         String(e[i].type) + "," + String((millis() - e[i].t) / 1000) + ",\"" + jsonEsc(Names::get(e[i].ip)) + "\"]";
-  }
-  j += "]}";
+  // query types: A, AAAA, HTTPS, PTR, other
+  uint32_t ty[5];
+  St::types(ty);
+  j += ",\"qt\":[" + String(ty[0]) + "," + String(ty[1]) + "," + String(ty[2]) + "," + String(ty[3]) + "," + String(ty[4]) + "]";
+  // answered by: blocked, cache, local, primary upstream, secondary upstream, refused
+  j += ",\"src\":[" + String(St::sessB) + "," + String(DNSP::cacheHits()) + "," + String(DNSP::localAnswers()) + "," +
+       String(DNSP::upstreamCount(0)) + "," + String(DNSP::upstreamCount(1)) + "," + String(DNSP::refused()) + "]";
+  j += ",\"u0\":\"" + DNSP::upstreamName(0) + "\",\"u1\":\"" + DNSP::upstreamName(1) + "\"";
+  j += ",\"log\":";
+  logJson(j, e, n);
+  j += "}";
   server().send(200, "application/json", j);
 }
 
@@ -122,7 +158,7 @@ static void apiPet() {
   web.send(200, "text/plain", Pet::name());
 }
 
-// GET /api/devices: [ip, name, queries, blocked, filtering off] for the devices seen since boot
+// GET /api/devices: [ip, name, queries, blocked, filtering off, mac] for the devices seen since boot
 static void apiDevices() {
   static ClientStat c[CLIENTS_N];
   int n = St::topClients(c, CLIENTS_N);
@@ -130,7 +166,7 @@ static void apiDevices() {
   for (int i = 0; i < n; i++) {
     if (i) j += ",";
     j += "[\"" + IPAddress(c[i].ip).toString() + "\",\"" + jsonEsc(Names::get(c[i].ip)) + "\"," + String(c[i].q) + "," +
-         String(c[i].b) + "," + (DNSP::bypassed(c[i].ip) ? "1" : "0") + "]";
+         String(c[i].b) + "," + (DNSP::bypassed(c[i].ip) ? "1" : "0") + ",\"" + Arp::macStr(c[i].ip) + "\"]";
   }
   j += "]";
   server().send(200, "application/json", j);
@@ -146,18 +182,23 @@ static void apiHistory() {
   server().send(200, "application/json", j);
 }
 
-// POST /api/bypass ip=<ip>&on=1|0: turn filtering off (on=1) or back on for one device
+// POST /api/bypass id=<ip or mac>&on=1|0: turn filtering off (on=1) or back on for one device
+// (on=0 also removes the device's other identifier: ip2=<ip or mac>)
 static void apiBypass() {
-  IPAddress a;
-  if (!a.fromString(server().arg("ip"))) { server().send(400, "text/plain", "Invalid IP"); return; }
-  String ip = a.toString(), cur = App::prefs.getString("byp", ""), out;
+  Member m;
+  String ip = server().arg("id"), ip2 = server().arg("id2");
+  ip.trim();
+  ip.toLowerCase();
+  ip2.toLowerCase();
+  if (!m.parse(ip)) { server().send(400, "text/plain", "Invalid device"); return; }
+  String cur = App::prefs.getString("byp", ""), out;
   int start = 0;
   while (start < (int)cur.length()) {
     int e = cur.indexOf(',', start);
     if (e < 0) e = cur.length();
     String s = cur.substring(start, e);
     start = e + 1;
-    if (s.length() && s != ip) out += s + ",";
+    if (s.length() && s != ip && s != ip2) out += s + ",";
   }
   if (server().arg("on") == "1") out += ip + ",";
   if (out.endsWith(",")) out.remove(out.length() - 1);
@@ -182,6 +223,15 @@ static void apiBackup() {
   sect("block", BL::denyText());
   sect("local", Local::text());
   sect("names", readFs("/names.txt"));
+  String g = Groups::text(), gi;  // indented: its [Group] lines must not look like backup sections
+  int gs = 0;
+  while (gs < (int)g.length()) {
+    int e = g.indexOf('\n', gs);
+    if (e < 0) e = g.length();
+    gi += "  " + g.substring(gs, e) + "\n";
+    gs = e + 1;
+  }
+  sect("groups", gi);
   sect("lists", BL::listsText());
   server().sendHeader("Content-Disposition", "attachment; filename=sinkling-backup.txt");
   server().send(200, "text/plain", t);
@@ -214,6 +264,7 @@ static void apiRestore() {
     else if (sec == "block") BL::saveDeny(body);
     else if (sec == "local") Local::save(body);
     else if (sec == "names") writeFs("/names.txt", body);
+    else if (sec == "groups") Groups::save(body);
     else if (sec == "lists") BL::saveLists(body);
   };
   int start = 0;
@@ -299,6 +350,9 @@ void beginDashboard() {
   on("/api/password", HTTP_POST, apiPassword);
   on("/api/stats", HTTP_GET, apiStats);
   on("/api/devices", HTTP_GET, apiDevices);
+  on("/api/log", HTTP_GET, apiLog);
+  on("/api/groups", HTTP_GET, [] { server().send(200, "text/plain", Groups::text()); });
+  on("/api/groups", HTTP_POST, [] { Groups::save(server().arg("t")); DNSP::clearCache(); ok(); });
   on("/api/history", HTTP_GET, apiHistory);
   // m=<minutes>: pause for a while (0 or missing = until resumed)
   on("/api/toggle", HTTP_POST, [] {
@@ -311,12 +365,12 @@ void beginDashboard() {
   on("/api/lists", HTTP_GET, apiLists);
   on("/api/lists", HTTP_POST, [] { BL::saveLists(server().arg("t")); App::listCnt = BL::listCount(); ok(); });
   on("/api/allow", HTTP_GET, [] { server().send(200, "text/plain", BL::allowText()); });
-  on("/api/allow", HTTP_POST, [] { BL::saveAllow(server().arg("t")); ok(); });
+  on("/api/allow", HTTP_POST, [] { BL::saveAllow(server().arg("t")); DNSP::clearCache(); ok(); });
   on("/api/block", HTTP_GET, [] { server().send(200, "text/plain", BL::denyText()); });
-  on("/api/block", HTTP_POST, [] { BL::saveDeny(server().arg("t")); ok(); });
+  on("/api/block", HTTP_POST, [] { BL::saveDeny(server().arg("t")); DNSP::clearCache(); ok(); });
   // a=allow|block d=<domain>: one-click rule from the query log
   on("/api/rule", HTTP_POST, [] {
-    if (!BL::addRule(server().arg("a") == "allow", server().arg("d"))) { server().send(400, "text/plain", "Invalid domain"); return; }
+    if (!BL::addUserRule(server().arg("a") == "allow", server().arg("d"))) { server().send(400, "text/plain", "Invalid domain"); return; }
     ok();
   });
   on("/api/local", HTTP_GET, [] { server().send(200, "text/plain", Local::text()); });

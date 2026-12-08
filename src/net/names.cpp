@@ -226,10 +226,10 @@ void loop() {
   // register new devices seen in the log
   if (now - lastScan > 3000) {
     lastScan = now;
-    static LogEntry e[LOG_N];
-    int c = St::snapshot(e, LOG_N, false);
-    for (int i = 0; i < c; i++)
-      if (e[i].ip != (uint32_t)WiFi.localIP() && !find(e[i].ip)) add(e[i].ip);
+    static ClientStat c[CLIENTS_N];
+    int k = St::topClients(c, CLIENTS_N);
+    for (int i = 0; i < k; i++)
+      if (c[i].ip != (uint32_t)WiFi.localIP() && !find(c[i].ip)) add(c[i].ip);
   }
   // one discovery at a time, 1.5 s wait each
   if (pending >= 0 && now - pendingAt < 1500) return;

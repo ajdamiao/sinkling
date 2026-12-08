@@ -23,6 +23,7 @@ static ClientStat   cli[CLIENTS_N];
 static int          cliCount = 0;
 static Daily        day = {};
 static uint32_t     dayKeyCache = 0, dayKeyAt = 0;
+static uint32_t     qtypes[5];
 
 // days since 1970-01-01 for a civil date (Howard Hinnant's algorithm)
 static uint32_t daysFromCivil(int y, unsigned m, unsigned d) {
@@ -108,9 +109,11 @@ static void countTop(const char* d) {
   top[mi].n++;
 }
 
-void record(const char* d, bool blk, uint32_t ip, uint16_t type) {
+void record(const char* d, uint8_t status, uint32_t ip, uint16_t type) {
+  bool blk = isBlockedStatus(status);
   uint32_t k = hourKey(), dk = dayKey();
   portENTER_CRITICAL(&mux);
+  qtypes[type == 1 ? 0 : type == 28 ? 1 : type == 65 ? 2 : type == 12 ? 3 : 4]++;
   advance(k);
   hq[curIdx]++;
   countClient(ip, blk);
@@ -132,7 +135,7 @@ void record(const char* d, bool blk, uint32_t ip, uint16_t type) {
   e.ip   = ip;
   e.t    = millis();
   e.type = type;
-  e.blk  = blk;
+  e.blk  = status;
   head   = (head + 1) % LOG_N;
   if (used < LOG_N) used++;
   portEXIT_CRITICAL(&mux);
@@ -144,12 +147,31 @@ void lastBlocked(char* out, size_t n) {
   portEXIT_CRITICAL(&mux);
 }
 
-int snapshot(LogEntry* out, int max, bool onlyBlocked) {
+void cnameBlocked(const char* d, uint32_t ip) {
+  uint32_t k = hourKey(), dk = dayKey();
+  portENTER_CRITICAL(&mux);
+  advance(k);
+  sessB++;
+  hb[curIdx]++;
+  strlcpy(lastB, d, sizeof(lastB));
+  countTop(d);
+  for (int i = 0; i < cliCount; i++) if (cli[i].ip == ip) { cli[i].b++; break; }
+  if (dk) { advanceDay(dk); day.b[DAYS - 1]++; }
+  for (int i = 0; i < used; i++) {  // mark the logged query
+    LogEntry& e = logBuf[(head + LOG_N - 1 - i) % LOG_N];
+    if (e.ip == ip && e.blk == Q_OK && !strncmp(e.d, d, sizeof(e.d) - 1)) { e.blk = Q_CNAME; break; }
+  }
+  portEXIT_CRITICAL(&mux);
+}
+
+int snapshot(LogEntry* out, int max, bool onlyBlocked, const char* text, uint32_t ip) {
   int c = 0;
   portENTER_CRITICAL(&mux);
   for (int i = 0; i < used && c < max; i++) {
     const LogEntry& e = logBuf[(head + LOG_N - 1 - i) % LOG_N];
-    if (onlyBlocked && !e.blk) continue;
+    if (onlyBlocked && !isBlockedStatus(e.blk)) continue;
+    if (ip && e.ip != ip) continue;
+    if (text && *text && !strstr(e.d, text)) continue;
     out[c++] = e;
   }
   portEXIT_CRITICAL(&mux);
@@ -188,6 +210,12 @@ int topClients(ClientStat* out, int max) {
   if (n > max) n = max;
   memcpy(out, tmp, sizeof(ClientStat) * n);
   return n;
+}
+
+void types(uint32_t* out5) {
+  portENTER_CRITICAL(&mux);
+  memcpy(out5, qtypes, sizeof(qtypes));
+  portEXIT_CRITICAL(&mux);
 }
 
 bool daily(uint32_t* q, uint32_t* b) {
