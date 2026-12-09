@@ -22,6 +22,12 @@ static const uint8_t MODELS = 12;
 uint8_t model();
 void    setModel(uint8_t m);
 
+// accessory: 0 follows the level, 1..6 the look of that level (only if unlocked), 7 none
+static const uint8_t ACC_AUTO = 0, ACC_NONE = 7;
+uint8_t accessory();
+void    setAccessory(uint8_t a);
+int     look();                      // what to draw: 0 nothing, 1..6 a level's accessory
+
 // level from total blocked
 int         level(uint32_t total, float* frac = nullptr);
 const char* levelName(int lv);

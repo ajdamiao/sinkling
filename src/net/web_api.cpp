@@ -107,7 +107,7 @@ static void apiStats() {
   float pf;
   int lv = Pet::level(Pet::eaten(), &pf);
   j += ",\"pn\":\"" + jsonEsc(Pet::name()) + "\",\"plv\":" + String(lv) + ",\"pln\":\"" + Pet::levelName(lv) + "\"";
-  j += ",\"pf\":" + String(pf, 3) + ",\"pmod\":" + String(Pet::model()) + ",\"lang\":\"" + I18n::code() + "\"";
+  j += ",\"pf\":" + String(pf, 3) + ",\"pmod\":" + String(Pet::model()) + ",\"pac\":" + String(Pet::accessory()) + ",\"plk\":" + String(Pet::look()) + ",\"lang\":\"" + I18n::code() + "\"";
   j += ",\"pm\":\"" + String(Pet::moodId(Pet::mood())) + "\",\"pc\":" + String(Pet::combos()) + ",\"pe\":" + String(Pet::eaten());
   // last 24 hours, one [queries, blocked] pair per hour
   static uint32_t hq[HOURS], hb[HOURS];
@@ -134,7 +134,7 @@ static void apiStats() {
   server().send(200, "application/json", j);
 }
 
-// POST /api/pet: n=<name> | rnd=1 | m=<style> | reset=1 (hatch again) | reset=all (start over)
+// POST /api/pet: n=<name> | rnd=1 | m=<style> | a=<accessory> | reset=1 (hatch again) | reset=all (start over)
 static void apiPet() {
   WebServer& web = server();
   if (web.hasArg("reset")) {
@@ -144,8 +144,9 @@ static void apiPet() {
     App::restart();
     return;
   }
-  if (web.hasArg("m")) {
-    Pet::setModel((uint8_t)web.arg("m").toInt());
+  if (web.hasArg("m") || web.hasArg("a")) {
+    if (web.hasArg("m")) Pet::setModel((uint8_t)web.arg("m").toInt());
+    if (web.hasArg("a")) Pet::setAccessory((uint8_t)web.arg("a").toInt());
     App::page = 0;
     App::draw();
     ok();

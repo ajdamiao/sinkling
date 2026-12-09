@@ -1,5 +1,6 @@
 #include "pet/pet.h"
 #include <Preferences.h>
+#include <algorithm>
 #include <WiFi.h>
 #include <time.h>
 #include "core/state.h"
@@ -58,6 +59,7 @@ static Preferences prefs;
 static String      s_name;
 static bool        s_born = false;
 static uint8_t     s_model = 0;
+static uint8_t     s_acc = 0;
 static uint32_t    s_base = 0;   // total blocked when the mascot was born from scratch
 
 uint32_t combos() { return (uint32_t)NF; }
@@ -76,6 +78,8 @@ void begin() {
   s_name = prefs.getString("name", "");
   s_born = prefs.getBool("born", false) && s_name.length();
   s_model = prefs.getUChar("model", 0) % MODELS;
+  s_acc = prefs.getUChar("acc", ACC_AUTO);
+  if (s_acc > ACC_NONE) s_acc = ACC_AUTO;
   s_base = prefs.getULong("base", 0);
 }
 uint32_t eaten() {
@@ -86,6 +90,8 @@ void wipe() {
   reset();
   s_model = 0;
   prefs.putUChar("model", 0);
+  s_acc = ACC_AUTO;
+  prefs.putUChar("acc", ACC_AUTO);
   s_base = St::baseB + St::sessB;
   prefs.putULong("base", s_base);
 }
@@ -96,6 +102,16 @@ void reset() {
   s_born = false;
 }
 uint8_t model() { return s_model; }
+uint8_t accessory() { return s_acc; }
+void setAccessory(uint8_t a) {
+  s_acc = a > ACC_NONE ? ACC_AUTO : a;
+  prefs.putUChar("acc", s_acc);
+}
+int look() {
+  if (s_acc == ACC_NONE) return 0;
+  int lv = level(eaten());
+  return s_acc == ACC_AUTO ? lv : std::min((int)s_acc, lv);
+}
 void setModel(uint8_t m) {
   s_model = m % MODELS;
   prefs.putUChar("model", s_model);

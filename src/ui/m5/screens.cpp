@@ -93,7 +93,7 @@ static void pagePet() {
   bool idle = m == Pet::FELIZ || m == Pet::TEDIO;
   int bob = idle && (now / 700) % 2 ? 1 : 0;
   bool blink = (now % 4200) < 160;
-  drawPet(8, 24 + bob, 4, m, blink, now / 300);
+  drawPet(8, 28 + bob, 4, m, blink, now / 300);  // 3 rows above stay free for hats and crowns
 
   uint32_t total = Pet::eaten();
   float frac;
