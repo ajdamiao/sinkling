@@ -180,6 +180,16 @@ const D={
 'No devices seen yet. Devices show up here after they use Sinkling.':['Nenhum aparelho ainda. Eles aparecem aqui depois de usar o Sinkling.','还没有设备。设备使用 Sinkling 后会显示在这里。'],
 'Names that Sinkling answers itself, one per line: an IP and a name, or an alias and the local name it points to. Examples:':['Nomes que o próprio Sinkling responde, um por linha: um IP e um nome, ou um apelido e o nome local para onde ele aponta. Exemplos:','由 Sinkling 自己解析的名称，每行一个：IP 和名称，或别名及其指向的本地名称。例如：'],
 'Devices that used Sinkling since it started. Turn filtering off for a device to never block its queries. When the MAC address is known, the device is recognized by it even if its IP changes.':['Aparelhos que usaram o Sinkling desde que ele ligou. Desligue o filtro de um aparelho para nunca bloquear as consultas dele. Quando o endereço MAC é conhecido, o aparelho é reconhecido por ele mesmo que o IP mude.','自启动以来使用过 Sinkling 的设备。关闭某台设备的过滤后，它的查询永远不会被拦截。已知 MAC 地址时，即使 IP 变化也能识别该设备。'],
+'Accessory':['Acessório','配饰'],
+'A new accessory unlocks at each level. By default your mascot wears the one from its level.':['Cada nível desbloqueia um acessório novo. Por padrão, o mascote usa o do nível dele.','每升一级解锁一个新配饰。默认情况下，吉祥物佩戴当前等级的配饰。'],
+'Follow level':['Seguir o nível','跟随等级'],
+'None':['Nenhum','无'],
+'Eggshell':['Casca de ovo','蛋壳'],
+'Bib':['Babador','围兜'],
+'Adventure hat':['Chapéu de aventura','探险帽'],
+'Sunglasses':['Óculos escuros','墨镜'],
+'Sunglasses and cape':['Óculos e capa','墨镜和披风'],
+'Crown and cape':['Coroa e capa','王冠和披风'],
 };
 const LV={en:['Hatchling','Muncher','Hunter','Guardian','Legend','Black hole'],pt:['Filhote','Comilão','Caçador','Guardião','Lenda','Buraco negro'],zh:['幼崽','吃货','猎手','守护者','传奇','黑洞']};
 const MN={en:['Shield','Blob','Robot','Cat','Bear','Bunny','Frog','Octopus','Alien','Cloud','Drop','Retro TV'],pt:['Escudo','Bolha','Robô','Gato','Urso','Coelho','Sapo','Polvo','Alien','Nuvem','Gota','TV retrô'],zh:['盾牌','泡泡','机器人','猫咪','小熊','兔子','青蛙','章鱼','外星人','云朵','水滴','复古电视']};

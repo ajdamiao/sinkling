@@ -49,7 +49,7 @@ footer a{color:var(--tx)}
 select{width:100%;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:14px Inter,system-ui,sans-serif}
 .mdls{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
 .mdl{flex-direction:column;gap:6px;padding:10px 6px;min-height:auto;font-size:12px;color:var(--mu)}
-.mdl.on{border-color:var(--ac);color:var(--tx)}
+.mdl:disabled{cursor:default}.mdl.on{border-color:var(--ac);color:var(--tx)}
 canvas.px{image-rendering:pixelated;display:block}
 .lang{width:auto;min-height:36px;font-size:13px}
 .pmenu{position:relative}.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;min-width:180px;display:flex;flex-direction:column;padding:6px;background:var(--sf);border:1px solid var(--bd);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.5)}

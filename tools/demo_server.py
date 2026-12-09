@@ -19,6 +19,7 @@ WEB = ROOT / "web"
 
 # Rendered on every request, so edits in web/ show up on reload.
 PAGES = {"/": "dashboard.html", "/login": "login.html", "/setup": "portal.html", "/style.css": "style.css", "/i18n.js": "i18n.js"}
+PET = {"m": 0, "a": 0}
 TEXT = {"groups": "[Kids]\nmembers=192.168.0.23,aa:bb:cc:dd:ee:01\ntime=22:00-07:00\nroblox.com\nrbxcdn.com\n", "allow": "", "block": "# examples\nads.example.com\n*tracker*\ntiktok.com\ntiktokv.com\ntiktokcdn.com\ntiktokcdn-us.com\nbyteoversea.com\nibytedtos.com\nmusical.ly\n", "local": "192.168.0.50 nas.home\n"}
 DEVICES = [["192.168.0.23", "iPhone", 4210, 1032, 0, "aa:bb:cc:dd:ee:01"], ["192.168.0.31", "Laptop", 3120, 588, 0, "aa:bb:cc:dd:ee:02"],
            ["192.168.0.40", "Living-room-TV", 1890, 211, 0, ""], ["192.168.0.57", "", 640, 46, 1, "aa:bb:cc:dd:ee:04"]]
@@ -52,7 +53,7 @@ def stats() -> dict:
         "up": int(time.time() - T0) + 3 * 86400 + 4 * 3600, "rssi": -54, "heap": 112_400, "bat": 100,
         "fu": 2_380_000, "ft": 2_621_440, "lc": 33, "chg": 1,
         "pn": "Mochi", "plv": 4, "pln": "Guardian", "pf": 0.31, "pm": "feliz", "pc": 494,
-        "pmod": 0, "lang": LANG["l"], "board": "M5StickC Plus",
+        "pmod": PET["m"], "pac": PET["a"], "plk": 0 if PET["a"] == 7 else (4 if PET["a"] == 0 else min(PET["a"], 4)), "lang": LANG["l"], "board": "M5StickC Plus",
         "pu": 0, "ch": 3_412, "ce": 96, "fw": 5_831, "pd": 1,
         "qt": [5_210, 2_480, 1_390, 210, 120], "src": [1_877, 3_412, 64, 5_520, 311, 0], "u0": "1.1.1.1", "u1": "8.8.8.8",
         "h": hours, "top": TOP,
@@ -103,6 +104,12 @@ class H(BaseHTTPRequestHandler):
         body = self.rfile.read(n).decode() if n else ""
         if self.path.startswith("/api/lang") and body.startswith("l="):
             LANG["l"] = body[2:4]
+        if self.path.startswith("/api/pet"):
+            from urllib.parse import parse_qs
+            f = parse_qs(body)
+            for k in ("m", "a"):
+                if k in f:
+                    PET[k] = int(f[k][0])
         name = self.path[5:].split("?")[0]
         if name in TEXT:
             from urllib.parse import parse_qs

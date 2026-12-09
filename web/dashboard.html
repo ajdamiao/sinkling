@@ -25,7 +25,7 @@
 <div class=tbl><table><thead><tr><th>Domain</th><th>Type</th><th>Device</th><th>Client</th><th style="text-align:right">Status</th></tr></thead><tbody id=rec></tbody></table></div></section>
 <section class=side style="display:flex;flex-direction:column;gap:12px;min-width:0">
 <div class=card><h2>Mascot</h2>
-<div style="display:flex;align-items:center;gap:14px"><canvas class=px id=pcv width=80 height=64 style="width:80px;height:64px;flex-shrink:0"></canvas>
+<div style="display:flex;align-items:center;gap:14px"><canvas class=px id=pcv width=80 height=76 style="width:80px;height:76px;flex-shrink:0"></canvas>
 <div style="display:flex;flex-direction:column;gap:6px;min-width:0;flex:1"><span id=pn style="font-size:20px;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere">–</span><span class="muted mono" id=plv style="font-size:12px"></span>
 <div style="height:6px;background:var(--ln);border-radius:3px"><div id=pbar style="height:6px;width:0;background:var(--ac);border-radius:3px"></div></div></div></div>
 <button onclick="go('cfg')">Customize</button></div>
@@ -80,6 +80,7 @@
 <div style="display:flex;gap:8px;flex-wrap:wrap"><input id=pin maxlength=18 placeholder="Mascot name" style="flex:1 1 200px;min-width:0"><button type=submit class=pri>Save</button><button type=button onclick="prnd()">Random name</button></div></form>
 <p class=muted id=pcomb style="margin:0;font-size:12px"></p>
 <label style="margin:0">Style</label><div class=mdls id=mdls></div>
+<label style="margin:0">Accessory</label><p class=muted style="margin:0;font-size:13px">A new accessory unlocks at each level. By default your mascot wears the one from its level.</p><div class=mdls id=accs></div>
 <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--ln)"><button type=button class=warn onclick="hatch()">Hatch again</button><span class=muted style="font-size:13px">Restarts the M5 and plays the birth animation with a new random name.</span></div>
 <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button type=button class=warn onclick="wipe()">Reset mascot</button><span class=muted style="font-size:13px">Erases name, style and level and starts over from zero. Network stats are kept.</span></div></section>
 <section class=card><h2>Language</h2><label for=lng style="margin:0">Dashboard and M5 screen</label><!--#include partials/lang-select.html-->
@@ -126,13 +127,26 @@ const B=[['..##........##..','.####......####.','.##############.','############
 ['....###.........','...#####..###...','..######.#####..','.##############.','################','################','################','################','################','################','.##############.','..############..','................','................'],
 ['.......##.......','......####......','.....######.....','....########....','...##########...','..############..','.##############.','################','################','################','.##############.','.##############.','..############..','....########....'],
 ['...*........*...','....#......#....','.....#....#.....','################','#++++++++++++++#','#++++++++++++++#','#++++++++++++++#','#++++++++++++++#','#++++++++++++++#','#++++++++++++++#','#++++++++++++++#','################','.##..........##.','.##..........##.']];
-function pet(c,m){const x=c.getContext('2d'),p=c.width/20,C={'#':AC,'+':'#227a4a','*':AM};x.clearRect(0,0,c.width,c.height);
-const r=(a,b,w,h,f)=>{x.fillStyle=f;x.fillRect((a+2)*p,(b+1)*p,w*p,h*p)};
-B[m].forEach((row,y)=>[...row].forEach((ch,i)=>{if(C[ch])r(i,y,1,1,C[ch])}));
-r(4,4,2,2,'#050607');r(10,4,2,2,'#050607');r(5,4,1,1,'#ECEDEF');r(11,4,1,1,'#ECEDEF');[[6,8],[9,8],[7,9],[8,9]].forEach(q=>r(q[0],q[1],1,1,'#050607'))}
-let J=null,PM=-1;
-function mdls(){$('mdls').innerHTML=B.map((_,i)=>`<button type=button class="mdl${i==PM?' on':''}" onclick="pmod(${i})" aria-pressed=${i==PM}><canvas class=px width=60 height=48 style="width:60px;height:48px"></canvas>${esc(MN[L][i])}</button>`).join('');
-document.querySelectorAll('#mdls canvas').forEach((c,i)=>pet(c,i))}
+// mascot on a 20x19 grid: 3 rows on top for hats and crowns, body at (2,4). lk = accessory: 0 none, 1..6 a level's look
+function pet(c,m,lk=0){const x=c.getContext('2d'),p=c.width/20,C={'#':AC,'+':'#227a4a','*':AM},K='#050607',W='#ECEDEF',G=AM,P='#F27BA0';x.clearRect(0,0,c.width,c.height);
+const h=(y,a,b,f)=>{x.fillStyle=f;x.fillRect(a*p,(y+3)*p,(b-a+1)*p,p)},d=(a,y,f)=>h(y,a,a,f),s=B[m];
+let t=0;while(t<13&&[6,7,8,9].filter(i=>s[t][i]=='#').length<3)t++;const y0=t+1;
+if(lk>=5)for(let y=y0+2;y<=15;y++)h(y,y==15?0:1,y==15?19:18,'#8E6CEF');
+s.forEach((row,y)=>[...row].forEach((ch,i)=>{if(C[ch])d(i+2,y+1,C[ch])}));
+if(lk==6)[[7,5],[6,6],[8,6],[13,5],[12,6],[14,6]].forEach(q=>d(q[0],q[1],K));else{h(5,6,7,K);h(6,6,7,K);h(5,12,13,K);h(6,12,13,K);d(7,5,W);d(13,5,W)}
+[[8,9],[11,9],[9,10],[10,10]].forEach(q=>d(q[0],q[1],K));
+if(lk==1){[7,9,10,12].forEach(i=>d(i,y0-2,W));h(y0-1,7,12,W);h(y0,8,11,W)}
+if(lk==2){h(11,7,12,W);h(12,8,11,W);h(13,9,10,W);d(9,12,P)}
+if(lk==3){h(y0-3,8,11,G);h(y0-2,8,11,G);h(y0-1,8,11,'#9A5A10');h(y0,5,14,G)}
+if(lk==4||lk==5){h(5,5,8,K);h(6,5,8,K);h(5,11,14,K);h(6,11,14,K);h(5,9,10,K);d(4,5,K);d(15,5,K);d(6,5,W);d(12,5,W)}
+if(lk==6){[6,9,10,13].forEach(i=>d(i,y0-3,G));[6,7,9,10,12,13].forEach(i=>d(i,y0-2,G));h(y0-1,6,13,G);d(9,y0-1,P);d(10,y0-1,P);h(y0,6,13,G);[[1,-1],[18,0],[0,8],[19,11],[2,14]].forEach(q=>d(q[0],q[1],W))}}
+let J=null,PM=-1,PK='';
+const ACN=['Eggshell','Bib','Adventure hat','Sunglasses','Sunglasses and cape','Crown and cape'];
+function mdls(){const lk=J?J.plk:0;$('mdls').innerHTML=B.map((_,i)=>`<button type=button class="mdl${i==PM?' on':''}" onclick="pmod(${i})" aria-pressed=${i==PM}><canvas class=px width=60 height=57 style="width:60px;height:57px"></canvas>${esc(MN[L][i])}</button>`).join('');
+document.querySelectorAll('#mdls canvas').forEach((c,i)=>pet(c,i,lk));
+if(!J)return;const lv=J.plv,ac=J.pac,o=[[0,t('Follow level'),lv],[7,t('None'),0]].concat(ACN.map((n,i)=>[i+1,t(n),i+1]));
+$('accs').innerHTML=o.map(([v,n,k])=>{const lock=v>=1&&v<=6&&v>lv;return `<button type=button class="mdl${v==ac?' on':''}" onclick="pacc(${v})" aria-pressed=${v==ac}${lock?' disabled':''}><canvas class=px width=60 height=57 style="width:60px;height:57px${lock?';opacity:.25':''}" data-k=${k}></canvas>${esc(n)}${lock?`<span class=mono style="font-size:11px">${t('Lv')} ${v}</span>`:''}</button>`}).join('');
+document.querySelectorAll('#accs canvas').forEach(c=>pet(c,PM,+c.dataset.k))}
 function go(n){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.t==n));
 document.querySelectorAll('.tab').forEach(x=>x.style.display=x.id==n?'flex':'none');
 if(n=='lists')loadL();if(n=='allow')loadA();if(n=='devs')loadV();if(n=='sites')loadS();if(n=='log'){devSel();loadLog()}if(n=='cfg'){loadD();mdls()}}
@@ -157,7 +171,7 @@ const dv=[[t('Board'),j.board||'M5StickC Plus'],['IP',j.ip],['Upstream',j.us],[t
 $('dev').innerHTML=dv.map(k=>`<div class=kv><span class=muted>${k[0]}</span><span>${esc(k[1])}</span></div>`).join('');
 $('fl').textContent=F(j.fu/1048576,2)+' / '+F(j.ft/1048576,2)+' MB';$('flb').style.width=Math.round(100*j.fu/j.ft)+'%';
 if(j.pn!==undefined){$('pn').textContent=j.pn;$('plv').textContent=t('Lv')+' '+j.plv+' · '+LV[L][j.plv-1]+' · '+MN[L][j.pmod];$('pbar').style.width=Math.round(j.pf*100)+'%';$('pcomb').textContent=N(j.pc)+' '+t('possible names');
-if(j.pmod!=PM){PM=j.pmod;pet($('pcv'),PM);if($('cfg').style.display!='none')mdls()}}
+const pk=j.pmod+'/'+j.plk+'/'+j.pac+'/'+j.plv;if(pk!=PK){PK=pk;PM=j.pmod;pet($('pcv'),PM,j.plk);if($('cfg').style.display!='none')mdls()}}
 $('lsum').textContent=j.lc+' '+t('lists')+' · '+(j.lu>1?t('updated')+' '+new Date(j.lu*1000).toLocaleString(LOC[L],{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):t('never updated'));
 $('updc').style.display=j.upd?'flex':'none';if(j.upd){$('ubar').style.width=(100*j.ul/Math.max(1,j.nl))+'%';$('ui').textContent=`${t('list')} ${j.ul}/${j.nl} · ${j.un} · ${N(j.ua)} ${t('read')}`}}
 const left=s=>s<60?s+'s':s<3600?Math.ceil(s/60)+' min':Math.floor(s/3600)+'h '+String(Math.ceil(s%3600/60)).padStart(2,'0');
@@ -245,7 +259,8 @@ function pren(e){e.preventDefault();const n=pclean($('pin').value);if(!n)return 
 function prnd(){post('/api/pet',{rnd:1}).then(st)}
 function hatch(){if(confirm(t('Hatch a new mascot? The M5 restarts and the egg hatches again.'))){post('/api/pet',{reset:1});alert(t('Restarting…'))}}
 function wipe(){if(confirm(t('Erase your mascot? Its name, style and level start over from zero, and a new egg hatches. This cannot be undone.'))){post('/api/pet',{reset:'all'});alert(t('Restarting…'))}}
-function pmod(i){PM=i;mdls();pet($('pcv'),i);post('/api/pet',{m:i}).then(st)}
+function pmod(i){PM=i;mdls();pet($('pcv'),i,J?J.plk:0);post('/api/pet',{m:i}).then(st)}
+function pacc(v){post('/api/pet',{a:v}).then(st)}
 function ren(ip,cur){const n=prompt(t('Name for device')+' '+ip+' '+t('(leave empty for automatic):'),cur);if(n!==null)post('/api/name',{ip,n}).then(st)}
 async function loadL(){const j=await(await get('/api/lists')).json();$('lt').value=j.text;
 $('ls').innerHTML=j.st.map(s=>`<tr><td class=d>${esc(s[0])}</td><td style="color:${s[1]==200?AC:AM}">${s[1]==200?'OK':s[1]==-2?t('no space'):t('error')+' '+s[1]}</td><td class=muted style="text-align:right">${N(s[2])}</td></tr>`).join('')||`<tr><td class=muted>${t('Lists written from the computer. Status shows here when the M5 downloads by itself.')}</td></tr>`}
